@@ -1,4 +1,6 @@
-# StreamTube Desktop
+# YouDesk
+
+Раньше программа называлась StreamTube Desktop, имена файлов пока прежние.
 
 Программа для просмотра YouTube на компьютере: вкладки, Shorts, комментарии, скачивание и русская
 озвучка Яндекса. Работает на Windows, Linux и macOS.
@@ -27,6 +29,6 @@
 
 ## Лицензия
 
-StreamTube Desktop сделан на основе [FreeTube](https://github.com/FreeTubeApp/FreeTube) и
+YouDesk сделан на основе [FreeTube](https://github.com/FreeTubeApp/FreeTube) и
 распространяется по лицензии AGPL-3.0. Исходный код каждой версии лежит рядом с её файлами.
 Программа не связана с YouTube, Google и Яндексом.
