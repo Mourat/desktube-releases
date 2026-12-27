@@ -5,6 +5,8 @@
 
 **[Скачать последнюю версию](../../releases/latest)**
 
+Версия для телефонов с Android: [PhoneTube](https://github.com/Mourat/phonetube-releases).
+
 | Система | Файл |
 |---|---|
 | Windows 10 и 11 | `YouDesk-*-windows-setup.exe` |
