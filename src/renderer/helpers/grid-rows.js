@@ -3,20 +3,21 @@ const VIDEO_WIDTH = 325
 const SHORT_WIDTH = 220
 /** Wider ones look like a mistake */
 const MAX_SHORT_WIDTH = 400
-/** From this width of the window the open menu stands beside the page */
-export const MENU_BESIDE_PAGE_WIDTH = 1312
+/** The site counts the open menu from this width of the window */
+const WIDE_WINDOW = 1312
 const MENU_WIDTH = 240
 const ICONS_WIDTH = 72
 /** Both sides of a feed and the scroll bar */
 const FEED_MARGINS = 48 + 15
 
 /**
- * Room for a feed. The open menu always counts, so that no video leaves its row when the menu opens, as on the site
+ * Room for a feed, the same with an open and a closed menu: no video leaves its row when the menu opens, they only
+ * become narrower. In a narrow window the menu does not count, or there would be one video less all the time
  * @param {number} windowWidth
  */
 export function feedWidth(windowWidth) {
   let menu = 0
-  if (windowWidth >= MENU_BESIDE_PAGE_WIDTH) { menu = MENU_WIDTH } else if (windowWidth > 680) { menu = ICONS_WIDTH }
+  if (windowWidth >= WIDE_WINDOW) { menu = MENU_WIDTH } else if (windowWidth > 680) { menu = ICONS_WIDTH }
 
   return windowWidth - menu - FEED_MARGINS
 }

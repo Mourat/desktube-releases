@@ -1,11 +1,9 @@
 import { ref } from 'vue'
 
-import { MENU_BESIDE_PAGE_WIDTH } from '../../helpers/grid-rows'
-
 const STORAGE_KEY = 'menuExpanded'
 
-/** Narrower windows have no room for the open menu beside the page: it opens above it, as on the site */
-const wideWindow = window.matchMedia(`(width >= ${MENU_BESIDE_PAGE_WIDTH}px)`)
+/** Narrower windows have the bar at the bottom, and the menu opens above the page. Else it narrows the page (the site needs 1312px for that) */
+const wideWindow = window.matchMedia('(width > 680px)')
 
 const expandedByUser = ref(localStorage.getItem(STORAGE_KEY) === 'true')
 const isWide = ref(wideWindow.matches)
