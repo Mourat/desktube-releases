@@ -323,7 +323,7 @@
 
 <script setup>
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
@@ -890,6 +890,8 @@ function closePreview() {
 }
 
 onBeforeUnmount(closePreview)
+// A page that is kept for the way back leaves the screen without `pointerleave`
+onDeactivated(closePreview)
 
 const displayDuration = computed(() => {
   if (useDeArrowTitles.value && (duration.value === '' || duration.value === '0:00') && deArrowCache.value?.videoDuration) {
