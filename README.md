@@ -1,7 +1,5 @@
 # YouDesk
 
-Раньше программа называлась StreamTube Desktop, имена файлов пока прежние.
-
 Программа для просмотра YouTube на компьютере: вкладки, Shorts, комментарии, скачивание и русская
 озвучка Яндекса. Работает на Windows, Linux и macOS.
 
@@ -9,11 +7,11 @@
 
 | Система | Файл |
 |---|---|
-| Windows 10 и 11 | `StreamTube-Desktop-*-windows-setup.exe` |
-| Linux (любой) | `StreamTube-Desktop-*-linux.AppImage` |
-| Ubuntu, Debian, Mint | `streamtube-desktop_*_amd64.deb` |
-| Mac с Apple silicon (M1 и новее) | `StreamTube-Desktop-*-mac-apple-silicon.dmg` |
-| Mac с Intel | `StreamTube-Desktop-*-mac-intel.dmg` |
+| Windows 10 и 11 | `YouDesk-*-windows-setup.exe` |
+| Linux (любой) | `YouDesk-*-linux.AppImage` |
+| Ubuntu, Debian, Mint | `youdesk_*_amd64.deb` |
+| Mac с Apple silicon (M1 и новее) | `YouDesk-*-mac-apple-silicon.dmg` |
+| Mac с Intel | `YouDesk-*-mac-intel.dmg` |
 
 ## Первый запуск
 
