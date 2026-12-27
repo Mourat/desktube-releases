@@ -1270,6 +1270,9 @@ KeyboardShortcutPrompt:
 
 # Added by YouDesk
 YouDesk:
+  Video previews: "Video previews under the mouse"
+  Turn on the sound: "Turn on the sound"
+  Turn off the sound: "Turn off the sound"
   Check for updates: "Check for updates"
   Checking for updates: "Checking. A new version is downloaded at once…"
   No updates: "You have the latest version"

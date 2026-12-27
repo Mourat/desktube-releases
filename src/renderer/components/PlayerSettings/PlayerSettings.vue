@@ -62,6 +62,12 @@
           @change="updateAutoplayVideos"
         />
         <FtToggleSwitch
+          :label="t('YouDesk.Video previews')"
+          :compact="true"
+          :default-value="videoPreviews"
+          @change="updateVideoPreviews"
+        />
+        <FtToggleSwitch
           :label="t('Settings.Player Settings.Display Play Button In Video Player')"
           :compact="true"
           :default-value="displayVideoPlayButton"
@@ -356,6 +362,16 @@ const autoplayVideos = computed(() => store.getters.getAutoplayVideos)
  */
 function updateAutoplayVideos(value) {
   store.dispatch('updateAutoplayVideos', value)
+}
+
+/** @type {import('vue').ComputedRef<boolean>} */
+const videoPreviews = computed(() => store.getters.getVideoPreviews)
+
+/**
+ * @param {boolean} value
+ */
+function updateVideoPreviews(value) {
+  store.dispatch('updateVideoPreviews', value)
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */

@@ -109,8 +109,18 @@ export async function preloadShort(id, load) {
  * @param {string} id
  * @returns {Promise<object> | undefined}
  */
-export function takePreloadedShort(id) {
+export function getPreloadedShort(id) {
   const short = preloaded.get(id)
-  preloaded.delete(id)
   if (short && Date.now() - short.time < PRELOAD_LIFETIME) { return short.info }
+  preloaded.delete(id)
+}
+
+/**
+ * @param {string} id
+ * @returns {Promise<object> | undefined}
+ */
+export function takePreloadedShort(id) {
+  const info = getPreloadedShort(id)
+  preloaded.delete(id)
+  return info
 }

@@ -163,7 +163,8 @@ function videoPage(id) {
     isFamilyFriendly: true,
     isListed: true,
     captions: [],
-    formatStreams: [],
+    // Without sound, unlike the real one
+    formatStreams: [{ itag: '18', type: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"', size: '640x360', qualityLabel: '360p', bitrate: '60000', fps: 12, url: source(isShort ? 'upright.mp4' : 'wide.mp4').url }],
     adaptiveFormats: [
       { itag: 136, type: 'video/mp4; codecs="avc1.64001f"', bitrate: '60000', size: isShort ? '720x1280' : '1280x720', fps: 12, qualityLabel: '720p', ...source(isShort ? 'upright.mp4' : 'wide.mp4') },
       { itag: 140, type: 'audio/mp4; codecs="mp4a.40.2"', bitrate: '32000', audioQuality: 'AUDIO_QUALITY_MEDIUM', audioSampleRate: 44100, audioChannels: 2, ...source('sound.m4a') }

@@ -23,6 +23,8 @@
       class="videoThumbnail"
       draggable="true"
       @dragstart="onDragStart"
+      @pointerenter="waitForPreview"
+      @pointerleave="closePreview"
     >
       <RouterLink
         class="thumbnailLink"
@@ -37,6 +39,11 @@
           alt=""
         >
       </RouterLink>
+      <VideoPreview
+        v-if="isPreviewOpen"
+        :video-id="id"
+        :silent="appearance !== 'result'"
+      />
       <div
         v-if="isLive || isUpcoming || isStation || (displayDuration !== '' && displayDuration !== '0:00')"
         class="videoDuration"
@@ -316,12 +323,13 @@
 
 <script setup>
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import ChannelAvatar from '../ChannelAvatar/ChannelAvatar.vue'
 import FtIconButton from '../FtIconButton/FtIconButton.vue'
+import VideoPreview from '../VideoPreview/VideoPreview.vue'
 import { vSaferHtml } from '../../directives/vSaferHtml.js'
 
 import store from '../../store/index'
@@ -862,6 +870,26 @@ const displayTitle = computed(() => {
     return title_
   }
 })
+
+const isPreviewOpen = ref(false)
+let previewTimer
+
+/**
+ * The mouse only passes over most of the pictures, and each preview is a request to YouTube
+ * @param {PointerEvent} event
+ */
+function waitForPreview({ pointerType }) {
+  if (pointerType !== 'mouse' || !store.getters.getVideoPreviews || blurThumbnails.value ||
+    isLive.value || isUpcoming.value || isStation.value) { return }
+  previewTimer = setTimeout(() => { isPreviewOpen.value = true }, 700)
+}
+
+function closePreview() {
+  clearTimeout(previewTimer)
+  isPreviewOpen.value = false
+}
+
+onBeforeUnmount(closePreview)
 
 const displayDuration = computed(() => {
   if (useDeArrowTitles.value && (duration.value === '' || duration.value === '0:00') && deArrowCache.value?.videoDuration) {

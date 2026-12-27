@@ -1176,6 +1176,9 @@ SponsorBlock Enabled on Channel: SponsorBlock включён для канала
 
 # Added by YouDesk
 YouDesk:
+  Video previews: "Превью видео под мышкой"
+  Turn on the sound: "Включить звук"
+  Turn off the sound: "Выключить звук"
   Check for updates: "Проверить обновления"
   Checking for updates: "Проверяем. Новая версия скачается сразу…"
   No updates: "У вас последняя версия"

@@ -377,9 +377,14 @@ export class TabWindow {
    * Only one video plays at a time. A tab opened in the background waits until it is shown.
    * @param {Tab} tab
    */
-  #onVideoStarted(tab) {
+  async #onVideoStarted(tab) {
     const { webContents } = tab.view
     if (tab.shown) {
+      // A preview without sound disturbs nobody
+      const isSilent = await webContents.executeJavaScript(
+        "[...document.querySelectorAll('video')].every(video => video.paused || (video.muted && video.matches('.videoPreview')))"
+      ).catch(() => true)
+      if (isSilent) { return }
       allPageContents().filter(page => page !== webContents).forEach(page => runOnVideo(page, 'pause'))
     } else {
       tab.playWhenShown = true
