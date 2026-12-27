@@ -65,6 +65,7 @@
           :label="t('YouDesk.Video previews')"
           :compact="true"
           :default-value="videoPreviews"
+          :tooltip="t('YouDesk.Video previews hint')"
           @change="updateVideoPreviews"
         />
         <FtToggleSwitch
