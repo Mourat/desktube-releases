@@ -2,7 +2,7 @@ import {
   app, BrowserWindow, dialog, Menu, ipcMain,
   powerSaveBlocker, screen, session, shell,
   nativeTheme, net, protocol, clipboard,
-  Tray, ClipboardItem,
+  Tray, ClipboardItem, Notification,
 } from 'electron'
 import path from 'path'
 
@@ -42,7 +42,8 @@ import {
   accountRequest, cancelSignIn, getAccountState, onAccountChange, reportWatched, signOut, startSignIn
 } from './account'
 import {
-  finishYandexSignIn, getYandexState, signOutOfYandex, startYandexSignIn, translateVideo
+  finishYandexSignIn, getTranslationOrder, getYandexState, orderTranslation, signOutOfYandex, startYandexSignIn, translateVideo,
+  translationEvents
 } from './yandex'
 
 const brotliDecompressAsync = promisify(brotliDecompress)
@@ -309,6 +310,8 @@ function runApp() {
   }
 
   if (process.platform === 'win32') {
+    // Without the id of the installed shortcut Windows shows no notifications
+    app.setAppUserModelId('app.youdesk')
     app.setUserTasks([
       {
         program: process.execPath,
@@ -1027,6 +1030,33 @@ function runApp() {
     getTabs(mainWindow)?.open()
   }
 
+  /** Brings the tab with this video to the front, or opens the video in a new one */
+  function showVideo(videoId) {
+    const isOpen = tab => new RegExp(`#/(?:watch|shorts)/${videoId}(?:[?/]|$)`).test(tab.view?.webContents.getURL() ?? tab.url)
+    const window = BrowserWindow.getAllWindows().find(other => getTabs(other)?.tabs.some(isOpen)) ?? mainWindow
+    if (!window || window.isDestroyed()) { return }
+
+    if (window.isMinimized()) { window.restore() }
+    window.show()
+    window.focus()
+
+    const tabs = getTabs(window)
+    const tab = tabs?.tabs.find(isOpen)
+    if (tab) { tabs.activate(tab) } else { openExternalUrl(`https://www.youtube.com/watch?v=${videoId}`) }
+  }
+
+  /** Kept here, as a forgotten notification does not answer to a click @type {Set<Notification>} */
+  const notifications = new Set()
+
+  translationEvents.onEnd = ({ videoId, texts }, isReady) => {
+    const notification = new Notification({ title: isReady ? texts.ready : texts.failed, body: texts.title })
+    notifications.add(notification)
+    notification.on('close', () => notifications.delete(notification))
+    notification.on('failed', (_, error) => console.error('The notification was not shown', error))
+    notification.on('click', () => showVideo(videoId))
+    notification.show()
+  }
+
   /** @param {import('electron').WebContents} page */
   function preparePage(page) {
     contextMenu({ ...contextMenuOptions, window: page })
@@ -1408,6 +1438,8 @@ function runApp() {
   handleAccount(IpcChannels.YANDEX_CODE, finishYandexSignIn)
   handleAccount(IpcChannels.YANDEX_SIGN_OUT, signOutOfYandex)
   handleAccount(IpcChannels.YANDEX_TRANSLATE, translateVideo)
+  handleAccount(IpcChannels.YANDEX_ORDER, orderTranslation)
+  handleAccount(IpcChannels.YANDEX_GET_ORDER, getTranslationOrder)
   handleAccount(IpcChannels.UPDATE_CHECK, checkForUpdate)
   handleAccount(IpcChannels.UPDATE_INSTALL, restartToUpdate)
 
