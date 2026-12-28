@@ -64,6 +64,7 @@ function readPage(data) {
   // The answer for an account comes from YouTube's TV app, with its own place for the next page
   continuation = data.continuation ?? data.continuationEndpoint?.continuationCommand?.token ?? null
   return (data.entries ?? [])
+    .filter(entry => !entry.command?.reelWatchEndpoint?.adClientParams?.isAd)
     .map(entry => entry.command?.reelWatchEndpoint?.videoId)
     .filter(id => id && !queue.includes(id))
 }

@@ -81,6 +81,8 @@ function numbers(page) {
 const videoId = number => `testvid${String(number).padStart(4, '0')}`
 const channelId = number => `UCtesttesttesttesttest${String(number % 12).padStart(2, '0')}`
 const shortId = number => `testsho${String(number).padStart(4, '0')}`
+/** YouTube puts ads between the shorts, and the app must leave them out */
+const AD = { command: { reelWatchEndpoint: { videoId: 'testshoAdAd', adClientParams: { isAd: true } } } }
 
 const pick = (list, number) => list[number % list.length]
 
@@ -129,7 +131,7 @@ function tile(number, isShort) {
 function sequence(continuation = '1') {
   const page = Number(continuation)
   return {
-    entries: numbers(page).map(number => ({ command: { reelWatchEndpoint: { videoId: shortId(number) } } })),
+    entries: [AD, ...numbers(page).map(number => ({ command: { reelWatchEndpoint: { videoId: shortId(number) } } }))],
     continuationEndpoint: { continuationCommand: { token: String(page + 1) } }
   }
 }
@@ -138,7 +140,7 @@ function sequence(continuation = '1') {
 function accountSequence(continuation = '0') {
   const page = Number(continuation)
   const ids = page === 0 ? [5001] : numbers(page).map(number => 5001 + number)
-  return { entries: ids.map(number => ({ command: { reelWatchEndpoint: { videoId: shortId(number) } } })), continuation: String(page + 1) }
+  return { entries: [AD, ...ids.map(number => ({ command: { reelWatchEndpoint: { videoId: shortId(number) } } }))], continuation: String(page + 1) }
 }
 
 function shortMenu(id) {
