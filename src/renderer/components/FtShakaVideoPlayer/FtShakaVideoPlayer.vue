@@ -5,8 +5,13 @@
     :class="{
       fullWindow: fullWindowEnabled,
       short: isShort,
-      sixteenByNine: forceAspectRatio && !fullWindowEnabled
+      sixteenByNine: forceAspectRatio && !fullWindowEnabled,
+      otherQuality: shownQuality
     }"
+    :style="shownQuality ? {
+      '--shown-quality': `'${shownQuality}'`,
+      '--shown-quality-text': `'${t('YouDesk.Quality now', { quality: shownQuality })}'`
+    } : null"
   >
     <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption -->
     <video
@@ -21,6 +26,7 @@
       @pause="handlePause"
       @ended="handleEnded"
       @canplay="handleCanPlay"
+      @resize="updateShownQuality"
       @volumechange="updateVolume"
       @timeupdate="handleTimeupdate"
       @enterpictureinpicture="handleEnterPictureInPicture"
@@ -172,6 +178,7 @@ import {
 } from '../../helpers/utils.js'
 import { MANIFEST_TYPE_SABR } from '../../helpers/player/SabrManifestParser.js'
 import { setupSabrScheme } from '../../helpers/player/SabrSchemePlugin.js'
+import { differentQuality } from '../../helpers/player/shown-quality.js'
 
 const props = defineProps({
   format: {
@@ -780,7 +787,17 @@ function getPlayerConfig(format, useAutoQuality = false) {
       enabled: useAutoQuality,
 
       // This only affects the "auto" quality, users can still manually select whatever quality they want.
-      restrictToElementSize: true
+      restrictToElementSize: useAutoQuality,
+
+      // The first seconds are asked for before `setDashQuality` can select anything,
+      // and they would be shown in a lower quality than the menu says
+      ...useAutoQuality || format !== 'dash'
+        ? {}
+        : {
+            useNetworkInformation: false,
+            defaultBandwidthEstimate: 1e12,
+            restrictions: { maxHeight: defaultQuality.value, maxWidth: Math.ceil(defaultQuality.value * 16 / 9) }
+          }
     },
 
     // Prioritise variants that are predicted to play:
@@ -1572,6 +1589,16 @@ async function setLegacyQuality(playbackPosition = null, previousQuality = undef
       playbackPosition
     }
   }))
+}
+
+/** Set while the picture has another quality than the menu says: at the start, after a change, or in the format of last resort */
+const shownQuality = ref('')
+
+function updateShownQuality() {
+  if (!player || !video.value) { return }
+
+  const chosen = props.format === 'legacy' ? undefined : player.getVariantTracks().find(track => track.active)
+  shownQuality.value = differentQuality(video.value, chosen)
 }
 
 // #endregion set quality
@@ -2906,6 +2933,10 @@ onMounted(async () => {
 
   player.addEventListener('loaded', handleLoaded)
 
+  for (const event of ['loaded', 'variantchanged', 'adaptation']) {
+    player.addEventListener(event, updateShownQuality)
+  }
+
   if (props.format !== 'legacy') {
     player.addEventListener('streaming', () => {
       if (props.format === 'dash') {
@@ -3014,6 +3045,8 @@ async function performFirstLoad() {
  */
 async function handleLoaded() {
   hasLoaded.value = true
+  // The limits of the start would hold back the "auto" quality later
+  player.configure({ abr: { restrictToElementSize: true, restrictions: { maxHeight: Infinity, maxWidth: Infinity } } })
   emit('loaded')
 
   // ideally we would set this in the `streaming` event handler, but for HLS this is only set to true after the loaded event fires.

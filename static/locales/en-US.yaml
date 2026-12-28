@@ -1270,6 +1270,8 @@ KeyboardShortcutPrompt:
 
 # Added by YouDesk
 YouDesk:
+  Voice-over no answer: "Yandex did not answer{refusal}. The translation may be ready. Check your internet connection. If a VPN is on, try without it or choose another country."
+  Quality now: "now {quality}"
   Video previews: "Video previews under the mouse"
   Video previews hint: "Each preview is a separate request to YouTube. After many requests YouTube can block your IP address from watching for some time."
   Turn on the sound: "Turn on the sound"
