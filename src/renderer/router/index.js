@@ -242,6 +242,19 @@ const router = createRouter({
 })
 
 if (process.env.IS_ELECTRON) {
+  const { push } = router
+
+  // The settings must not take the place of a video. Not a guard: that would also catch the way back
+  router.push = (to) => {
+    const { path, href } = router.resolve(to)
+    if (!process.env.IS_ANDROID && /^\/(?:watch|shorts)\//.test(router.currentRoute.value.path) && /^\/(?:settings|about)\b/.test(path)) {
+      window.open(href)
+      return Promise.resolve()
+    }
+
+    return push(to)
+  }
+
   // Only the video a restored tab opens with starts paused, not one the user opens in it later
   router.afterEach((to) => {
     if (!to.path.startsWith('/watch/')) { window.ftElectron.takeStartPaused() }
