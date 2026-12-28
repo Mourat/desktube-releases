@@ -71,6 +71,7 @@ function numbers(page) {
 
 /** Ids of YouTube have 11 characters, these end with the number of the video */
 const videoId = number => `testvid${String(number).padStart(4, '0')}`
+const channelId = number => `UCtesttesttesttesttest${String(number % 12).padStart(2, '0')}`
 const shortId = number => `testsho${String(number).padStart(4, '0')}`
 
 const pick = (list, number) => list[number % list.length]
@@ -131,8 +132,8 @@ function video(number) {
     videoId: id,
     title: `${number}. ${pick(TITLES, number)}`,
     author: pick(AUTHORS, number),
-    authorId: 'UCtesttesttesttesttest00',
-    authorUrl: '/channel/UCtesttesttesttesttest00',
+    authorId: channelId(number),
+    authorUrl: `/channel/${channelId(number)}`,
     videoThumbnails: [{ quality: 'maxres', url: `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`, width: 1280, height: 720 }],
     description: 'A description',
     descriptionHtml: 'A description',

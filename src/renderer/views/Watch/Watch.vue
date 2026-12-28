@@ -13,6 +13,8 @@
     <ShortsNavigation
       v-if="isShort"
       :id="videoId"
+      ref="shortsNavigation"
+      :channel-id="channelId"
       :has-message="!isLoading && (isUpcoming || !!errorMessage)"
       @preload="preloadShort"
     />
@@ -183,6 +185,7 @@
         @save-watched-progress="handleWatchProgressManualSave"
         @reload-player="onManualReloadRequested"
         @toggle-panel="toggleShortsPanel"
+        @channel-hidden="$refs.shortsNavigation.showNext()"
       />
       <ShortsPanel
         v-if="isShort && shortsPanel"

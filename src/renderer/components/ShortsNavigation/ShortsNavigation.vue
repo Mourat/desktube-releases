@@ -39,7 +39,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
-import { getNearShort, getShortPicture, replaceGreyPicture } from '../../helpers/api/shorts'
+import { getNearShort, getPreloadedShort, getShortPicture, isOpenedByUser, replaceGreyPicture, setShortChannel } from '../../helpers/api/shorts'
 import { showToast } from '../../helpers/utils'
 import store from '../../store/index'
 
@@ -48,6 +48,11 @@ const OWN_SCROLL = '.shortsPanel, .iconDropdown, .videoDownload .menu, .voiceOve
 
 const props = defineProps({
   id: {
+    type: String,
+    required: true
+  },
+  /** Empty while the short loads */
+  channelId: {
     type: String,
     required: true
   },
@@ -77,12 +82,20 @@ const pictures = computed(() => [
   { id: next.value, place: 1 }
 ].filter(({ id }) => id))
 
+/**
+ * @param {string} id
+ * @param {1 | -1} step
+ */
+function findShort(id, step) {
+  return getNearShort(id, step, store.getters.getHistoryCacheById, store.getters.getChannelsHiddenIdSet)
+}
+
 watch(() => props.id, async (id) => {
   cover.value = id
   previous.value = next.value = null
 
   try {
-    const nextId = await getNearShort(id, 1, store.getters.getHistoryCacheById)
+    const nextId = await findShort(id, 1)
     if (id === props.id) {
       next.value = nextId
       preloadNext()
@@ -100,8 +113,21 @@ function removeCover() {
 }
 
 /** Not before the current short plays, so that it does not slow it down */
-function preloadNext() {
-  if (next.value && !cover.value) { emit('preload', next.value) }
+async function preloadNext() {
+  const id = next.value
+  if (!id || cover.value) { return }
+  emit('preload', id)
+
+  try {
+    // Now its channel is known, and it can be a hidden one
+    await getPreloadedShort(id)
+    const nextId = await findShort(props.id, 1)
+    if (next.value !== id || nextId === id || isMoving) { return }
+    next.value = nextId
+    preloadNext()
+  } catch (error) {
+    console.error(error)
+  }
 }
 
 /**
@@ -130,7 +156,7 @@ async function move(step) {
   isMoving = true
 
   try {
-    const id = await getNearShort(props.id, step, store.getters.getHistoryCacheById)
+    const id = await findShort(props.id, step)
     if (!id) { return }
 
     const place = step === 1 ? next : previous
@@ -152,9 +178,31 @@ async function move(step) {
     showToast(t('YouDesk.Shorts error'))
   } finally {
     // One turn of a wheel or a touchpad gives many events
-    setTimeout(() => { isMoving = false }, 300)
+    setTimeout(() => {
+      isMoving = false
+      passHiddenChannel()
+    }, 300)
   }
 }
+
+/** Only one try for each short: without an answer from YouTube it would ask again and again */
+let passed
+
+/** The channel of a short that was not ready is known only here */
+function passHiddenChannel() {
+  if (isMoving || !buttons.value || passed === props.id || isOpenedByUser(props.id)) { return }
+  if (!store.getters.getChannelsHiddenIdSet.has(props.channelId)) { return }
+  passed = props.id
+  move(1)
+}
+
+watch([() => props.id, () => props.channelId], ([id, channelId]) => {
+  if (!channelId) { return }
+  setShortChannel(id, channelId)
+  passHiddenChannel()
+})
+
+defineExpose({ showNext: () => move(1) })
 
 /** @param {WheelEvent} event */
 function handleWheel(event) {

@@ -7,10 +7,12 @@ let start = 0
 /** Every import is a new start of the app */
 const startApp = () => import(`data:text/javascript,${encodeURIComponent(`${source}// ${start++}`)}`)
 
-const feed = { new: [['a'], 'one'], one: [['b', 'c'], 'two'], two: [['d'], 'three'], three: [['e'], undefined] }
+let feed
+const answers = { new: [['a'], 'one'], one: [['b', 'c'], 'two'], two: [['d'], 'three'], three: [['e'], undefined] }
 let asked, saved
 
 beforeEach(() => {
+  feed = { ...answers }
   asked = []
   saved = {}
   globalThis.localStorage = { getItem: key => saved[key] ?? null, setItem: (key, value) => { saved[key] = value }, removeItem: key => { delete saved[key] } }
@@ -49,4 +51,22 @@ test('a place that YouTube does not know any more gives a new feed', async () =>
   delete feed.new
   saved = {}
   await assert.rejects((await startApp()).getNearShort(undefined, 1, {}), /Shorts: 400/)
+})
+
+test('shorts of a hidden channel are left out in both directions, except those that the user opens', async () => {
+  const app = await startApp()
+  const hidden = new Set(['bad'])
+  const load = async id => ({ info: { basic_info: { channel_id: id === 'b' || id === 'd' ? 'bad' : 'good' } } })
+  assert.equal(await app.getNearShort('x', 1, {}, hidden), 'a')
+  assert.equal(await app.getNearShort('a', 1, {}, hidden), 'b')
+
+  // The channel is known only after the short has loaded
+  await app.preloadShort('b', load)
+  assert.equal(await app.getNearShort('a', 1, {}, hidden), 'c')
+  assert.equal(await app.getNearShort('c', -1, {}, hidden), 'a')
+  app.setShortChannel('d', 'bad')
+  assert.equal(await app.getNearShort('c', 1, {}, hidden), 'e')
+  assert.equal(await app.getNearShort('a', 1, {}, new Set()), 'b')
+
+  assert.deepEqual([app.isOpenedByUser('x'), app.isOpenedByUser('a')], [true, false])
 })

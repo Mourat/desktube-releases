@@ -3,6 +3,21 @@ const API = 'https://www.youtube.com/youtubei/v1/reel/reel_watch_sequence?pretty
 /** Ids of the shorts of this tab, in the order the user goes through them */
 const queue = []
 
+/** The channel of a short, once it is known: the feed names only that of the first short of an answer */
+const channels = new Map()
+
+/** Shorts from a link or a page of a channel. These are shown even when their channel is hidden */
+const openedByUser = new Set()
+
+/**
+ * @param {string} id
+ * @param {string} channelId
+ */
+export function setShortChannel(id, channelId) { channels.set(id, channelId) }
+
+/** @param {string} id */
+export function isOpenedByUser(id) { return openedByUser.has(id) }
+
 /** A new feed always starts with the same popular shorts, so the next start of the app goes on from the last place */
 const PLACE = 'shortsContinuation'
 let continuation = null
@@ -31,6 +46,10 @@ async function loadMore() {
   }
 
   const { entries = [], continuationEndpoint } = await response.json()
+  for (const { command } of entries) {
+    const video = command?.reelWatchEndpoint?.unserializedPrefetchData?.playerResponse?.videoDetails
+    if (video?.channelId) { setShortChannel(video.videoId, video.channelId) }
+  }
   const ids = entries
     .map(entry => entry.command?.reelWatchEndpoint?.videoId)
     .filter(id => id && !queue.includes(id))
@@ -44,19 +63,29 @@ async function loadMore() {
  * @param {string} [current] without it: the first short to show
  * @param {1 | -1} step
  * @param {Record<string, object>} watched the history by id: these are left out while there are others
+ * @param {Set<string>} [hidden] ids of the channels that are left out
  * @returns {Promise<string | undefined>}
  */
-export async function getNearShort(current, step, watched) {
-  if (current && !queue.includes(current)) { queue.push(current) }
+export async function getNearShort(current, step, watched, hidden) {
+  if (current && !queue.includes(current)) {
+    openedByUser.add(current)
+    queue.push(current)
+  }
 
-  const index = (current ? queue.indexOf(current) : queue.length - 1) + step
+  let index = (current ? queue.indexOf(current) : queue.length - 1) + step
   const seen = []
+  const passHidden = () => { while (hidden?.has(channels.get(queue[index]))) { index += step } }
+  passHidden()
   // The first answers hold a single short, and all of an answer can be watched, so one request can be too little
   for (let i = 0; index >= queue.length && i < 5; i++) {
     for (const id of await loadMore()) { (watched[id] ? seen : queue).push(id) }
+    passHidden()
   }
   // A watched one is better than nothing
-  if (index >= queue.length) { queue.push(...seen) }
+  if (index >= queue.length) {
+    queue.push(...seen)
+    passHidden()
+  }
 
   return queue[index]
 }
@@ -92,7 +121,12 @@ export async function preloadShort(id, load) {
 
   // More than one is kept, so that a step back does not ask for the same one again
   if (preloaded.size >= 4) { preloaded.delete(preloaded.keys().next().value) }
-  const short = { time: Date.now(), info: load(id) }
+  const info = load(id).then((video) => {
+    const channelId = video?.info?.basic_info?.channel_id
+    if (channelId) { setShortChannel(id, channelId) }
+    return video
+  })
+  const short = { time: Date.now(), info }
   preloaded.set(id, short)
 
   let failed
