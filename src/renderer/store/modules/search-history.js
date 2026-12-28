@@ -19,7 +19,7 @@ const getters = {
     let counter = 0
 
     for (const entry of state.searchHistoryEntries) {
-      if (entry._id.startsWith(id)) {
+      if (entry._id.toLowerCase().startsWith(id.toLowerCase())) {
         matches.push(entry._id)
 
         counter++
