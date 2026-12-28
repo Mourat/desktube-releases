@@ -5,7 +5,8 @@
       list: effectiveListTypeIsList,
       grid: !effectiveListTypeIsList,
       [appearance]: true,
-      watched: addWatchedStyle
+      watched: addWatchedStyle,
+      notInterested: isNotInterested
     }"
   >
     <div
@@ -318,6 +319,17 @@
         &nbsp;
       </div>
     </div>
+    <FtPrompt
+      v-if="isSaveOpen"
+      autosize
+      :label="t('YouDesk.Save to')"
+      @click="isSaveOpen = false"
+    >
+      <SaveMenu
+        :video-id="id"
+        @local="saveInApp"
+      />
+    </FtPrompt>
   </div>
 </template>
 
@@ -329,6 +341,8 @@ import { useRoute } from 'vue-router'
 
 import ChannelAvatar from '../ChannelAvatar/ChannelAvatar.vue'
 import FtIconButton from '../FtIconButton/FtIconButton.vue'
+import FtPrompt from '../FtPrompt/FtPrompt.vue'
+import SaveMenu from '../SaveMenu/SaveMenu.vue'
 import VideoPreview from '../VideoPreview/VideoPreview.vue'
 import { vSaferHtml } from '../../directives/vSaferHtml.js'
 
@@ -346,6 +360,7 @@ import {
   deepCopy,
   debounce
 } from '../../helpers/utils.js'
+import { canMarkNotInterested, markNotInterested, setInPlaylist } from '../../helpers/api/account'
 import { deArrowData, deArrowThumbnail } from '../../helpers/sponsorblock.js'
 import thumbnailPlaceholder from '../../assets/img/thumbnail_placeholder.svg'
 
@@ -551,14 +566,19 @@ const hideSharingActions = computed(() => store.getters.getHideSharingActions)
 /** @type {import('vue').ComputedRef<boolean>} */
 const showInvidiousShareOptions = computed(() => backendPreference.value === 'invidious' || store.getters.getBackendFallback)
 
+const signedIn = computed(() => store.getters.getSignedIn)
+
 const dropdownOptions = computed(() => {
   const options = [
+    ...showPlaylists.value && signedIn.value ? [{ label: t('YouDesk.Watch later'), value: 'watchLater' }] : [],
+    ...showPlaylists.value ? [{ label: t('User Playlists.Add to Playlist'), value: 'playlist' }] : [],
     {
       label: historyEntryExists.value
         ? t('Video.Remove From History')
         : t('Video.Mark As Watched'),
       value: 'history'
     },
+    ...signedIn.value && canMarkNotInterested(id.value) ? [{ label: t('YouDesk.Not interested'), value: 'notInterested' }] : [],
   ]
   if (inUserPlaylist.value) {
     if (props.canMoveVideoUp || props.canMoveVideoDown) {
@@ -720,6 +740,15 @@ function getInvidiousChannelUrl() {
  */
 function handleOptionsClick(option) {
   switch (option) {
+    case 'watchLater':
+      addToWatchLater()
+      break
+    case 'playlist':
+      if (signedIn.value) { isSaveOpen.value = true } else { togglePlaylistPrompt() }
+      break
+    case 'notInterested':
+      handleNotInterested()
+      break
     case 'history':
       if (historyEntryExists.value) {
         removeFromWatched()
@@ -1230,6 +1259,39 @@ function moveVideoToTheTop() {
 
 function moveVideoToTheBottom() {
   emit('move-video-to-the-bottom', id.value, props.playlistItemId)
+}
+
+async function addToWatchLater() {
+  try {
+    await setInPlaylist('WL', id.value, true)
+    showToast(t('YouDesk.Added'))
+  } catch (error) {
+    console.error(error)
+    showToast(t('YouDesk.Account error'))
+  }
+}
+
+const isNotInterested = ref(false)
+
+async function handleNotInterested() {
+  isNotInterested.value = true
+
+  try {
+    await markNotInterested(id.value)
+    showToast(t('YouDesk.Not interested taken'))
+  } catch (error) {
+    console.error(error)
+    isNotInterested.value = false
+    showToast(t('YouDesk.Not interested error'))
+  }
+}
+
+/** The playlists of the account */
+const isSaveOpen = ref(false)
+
+function saveInApp() {
+  isSaveOpen.value = false
+  togglePlaylistPrompt()
 }
 
 function togglePlaylistPrompt() {
