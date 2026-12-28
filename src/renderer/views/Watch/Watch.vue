@@ -185,7 +185,7 @@
         @save-watched-progress="handleWatchProgressManualSave"
         @reload-player="onManualReloadRequested"
         @toggle-panel="toggleShortsPanel"
-        @channel-hidden="$refs.shortsNavigation.showNext()"
+        @next-short="$refs.shortsNavigation.showNext()"
       />
       <ShortsPanel
         v-if="isShort && shortsPanel"

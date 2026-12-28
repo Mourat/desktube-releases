@@ -22,8 +22,13 @@ export function isOpenedByUser(id) { return openedByUser.has(id) }
 const PLACE = 'shortsContinuation'
 let continuation = null
 
+/** The queue holds the shorts of the account, not the general ones */
+let isAccountFeed = false
+/** YouTube did not give the shorts of the account, until the next start */
+let isAccountRefused = false
+
 /** @returns {Promise<string[]>} */
-async function loadMore() {
+async function loadGeneralPage() {
   continuation ??= localStorage.getItem(PLACE)
   const response = await fetch(API, {
     method: 'POST',
@@ -45,18 +50,49 @@ async function loadMore() {
     return []
   }
 
-  const { entries = [], continuationEndpoint } = await response.json()
-  for (const { command } of entries) {
+  const ids = readPage(await response.json())
+  if (continuation) { localStorage.setItem(PLACE, continuation) } else { localStorage.removeItem(PLACE) }
+  return ids
+}
+
+function readPage(data) {
+  for (const { command } of data.entries ?? []) {
     const video = command?.reelWatchEndpoint?.unserializedPrefetchData?.playerResponse?.videoDetails
     if (video?.channelId) { setShortChannel(video.videoId, video.channelId) }
   }
-  const ids = entries
+
+  // The answer for an account comes from YouTube's TV app, with its own place for the next page
+  continuation = data.continuation ?? data.continuationEndpoint?.continuationCommand?.token ?? null
+  return (data.entries ?? [])
     .map(entry => entry.command?.reelWatchEndpoint?.videoId)
     .filter(id => id && !queue.includes(id))
+}
 
-  continuation = continuationEndpoint?.continuationCommand?.token ?? null
-  if (continuation) { localStorage.setItem(PLACE, continuation) } else { localStorage.removeItem(PLACE) }
-  return ids
+/**
+ * The shorts that YouTube picks for the account. This feed is new at each start, so its place is not kept
+ * @param {(continuation: string | null) => Promise<object>} askAccount
+ */
+async function loadAccountPage(askAccount) {
+  const wasNewFeed = !continuation
+  try {
+    return readPage(await askAccount(continuation))
+  } catch (error) {
+    continuation = null
+    if (!wasNewFeed) { return [] }
+
+    console.error('No Shorts of the account, the general ones instead', error)
+    const ids = await loadGeneralPage()
+    isAccountRefused = true
+    return ids
+  }
+}
+
+/** The shorts that wait belong to the feed before the sign-in or sign-out */
+function changeFeed(current) {
+  isAccountFeed = !isAccountFeed
+  isAccountRefused = false
+  continuation = null
+  queue.length = queue.indexOf(current) + 1
 }
 
 /**
@@ -64,9 +100,12 @@ async function loadMore() {
  * @param {1 | -1} step
  * @param {Record<string, object>} watched the history by id: these are left out while there are others
  * @param {Set<string>} [hidden] ids of the channels that are left out
+ * @param {((continuation: string | null) => Promise<object>) | null} [askAccount] with it: the feed of the account
  * @returns {Promise<string | undefined>}
  */
-export async function getNearShort(current, step, watched, hidden) {
+export async function getNearShort(current, step, watched, hidden, askAccount) {
+  if (Boolean(askAccount) !== isAccountFeed) { changeFeed(current) }
+
   if (current && !queue.includes(current)) {
     openedByUser.add(current)
     queue.push(current)
@@ -78,7 +117,8 @@ export async function getNearShort(current, step, watched, hidden) {
   passHidden()
   // The first answers hold a single short, and all of an answer can be watched, so one request can be too little
   for (let i = 0; index >= queue.length && i < 5; i++) {
-    for (const id of await loadMore()) { (watched[id] ? seen : queue).push(id) }
+    const ids = askAccount && !isAccountRefused ? await loadAccountPage(askAccount) : await loadGeneralPage()
+    for (const id of ids) { (watched[id] ? seen : queue).push(id) }
     passHidden()
   }
   // A watched one is better than nothing
