@@ -53,6 +53,21 @@
   background-color: rgb(255 255 255 / 30%);
 }
 
+/* The round button of the YouTube app. It covers the one of the player, which hides after a moment */
+.phone {
+  inset-block: 0;
+  padding: 0;
+}
+
+.phone .endReplay {
+  background-color: #272727;
+  block-size: 56px;
+  border-radius: 50%;
+  font-size: 24px;
+  inline-size: 56px;
+  justify-content: center;
+}
+
 /* A wide player is low, so the height limits the cards too: --rows of them at 16:9 */
 .endCards {
   --columns: 2;

@@ -10,22 +10,25 @@
       alt=""
     >
   </div>
-  <!-- On the phone the recommendations stand right below the video -->
+  <!-- On the phone the recommendations stand right below the video, so there is only the button -->
   <section
-    v-if="!isAndroid"
     class="endScreen"
+    :class="{ phone: isAndroid }"
     :aria-label="t('Up Next')"
   >
     <button
-      class="endReplay"
+      class="endReplay shaka-no-propagation"
       type="button"
+      :aria-label="t('YouDesk.Watch again')"
       @click="emit('replay')"
     >
       <FontAwesomeIcon :icon="['fas', 'rotate-right']" />
-      {{ t('YouDesk.Watch again') }}
+      <template v-if="!isAndroid">
+        {{ t('YouDesk.Watch again') }}
+      </template>
     </button>
     <div
-      v-if="cards.length > 0"
+      v-if="!isAndroid && cards.length > 0"
       class="endCards"
     >
       <RouterLink
