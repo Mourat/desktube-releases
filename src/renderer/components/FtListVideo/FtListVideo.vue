@@ -572,8 +572,8 @@ const sponsorBlockExcludedChannels = computed(() => JSON.parse(store.getters.get
 
 const playlistSharable = computed(() => {
   // `playlistId` can be undefined
-  // User playlist ID should not be shared
-  return playlistIdFinal.value && playlistIdFinal.value.length > 0 && !inUserPlaylist.value
+  // User playlist ID should not be shared, and nobody else can open a private playlist of the account
+  return playlistIdFinal.value && playlistIdFinal.value.length > 0 && !inUserPlaylist.value && playlistTypeFinal.value !== 'account'
 })
 
 /** @type {import('vue').ComputedRef<boolean>} */
@@ -585,6 +585,15 @@ const showInvidiousShareOptions = computed(() => backendPreference.value === 'in
 const signedIn = computed(() => store.getters.getSignedIn)
 
 const dropdownOptions = computed(() => {
+  // Beside a video, as on the site. The page of the playlist has all the others
+  if (!process.env.IS_ANDROID && props.appearance === 'watchPlaylistItem') {
+    return [
+      ...showPlaylists.value ? [{ label: t('User Playlists.Add to Playlist'), value: 'playlist', icon: ['fas', 'bookmark'] }] : [],
+      ...props.canRemoveFromPlaylist ? [{ label: t('User Playlists.Remove from Playlist'), value: 'removeFromPlaylist', icon: ['fas', 'trash'] }] : [],
+      ...!hideSharingActions.value ? [{ label: t('Share.Copy Link'), value: 'copyYoutube', icon: ['fas', 'share-alt'] }] : []
+    ]
+  }
+
   const options = [
     ...showPlaylists.value && signedIn.value ? [{ label: t('YouDesk.Watch later'), value: 'watchLater' }] : [],
     ...showPlaylists.value ? [{ label: t('User Playlists.Add to Playlist'), value: 'playlist' }] : [],
@@ -761,6 +770,9 @@ function handleOptionsClick(option) {
       break
     case 'playlist':
       if (signedIn.value) { isSaveOpen.value = true } else { togglePlaylistPrompt() }
+      break
+    case 'removeFromPlaylist':
+      removeFromPlaylist()
       break
     case 'notInterested':
       handleNotInterested()

@@ -64,7 +64,6 @@
   flex: 1;
   overflow-block: auto;
   padding: 16px;
-  scrollbar-width: thin;
 }
 
 /* The card fills the panel, so that the field for a comment stays at its bottom */

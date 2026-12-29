@@ -47,7 +47,6 @@
   grid-auto-columns: 210px;
   grid-auto-flow: column;
   overflow-inline: auto;
-  scrollbar-width: thin;
 }
 
 .empty {

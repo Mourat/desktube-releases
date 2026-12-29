@@ -220,6 +220,19 @@
     }
   }
 
+  .withIcon {
+    align-items: center;
+    display: flex;
+    gap: 16px;
+    padding-inline-end: 36px;
+  }
+
+  .optionIcon {
+    block-size: 24px;
+    inline-size: 24px;
+    margin-block: -2px;
+  }
+
   .listItemDivider {
     border-block-start: 1px solid var(--outline-color);
     margin-block: 8px;

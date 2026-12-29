@@ -16,7 +16,9 @@
 }
 
 .promptCard {
-  overflow-block: scroll;
+  background-color: var(--menu-color);
+  border-radius: 12px;
+  overflow-block: auto;
   max-block-size: 95%;
 }
 

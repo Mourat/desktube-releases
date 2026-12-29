@@ -205,12 +205,13 @@ $player-inline-size: calc((100vb - 216px) * 1.7778);
     margin-inline: 0;
   }
 
-  .watchVideoSidebar,
-  .watchVideoPlaylist {
+  .watchVideoSidebar {
     block-size: 500px;
   }
 
   .watchVideoPlaylist {
+    block-size: var(--player-block-size, 500px);
+
     &.isCollapsed {
       block-size: auto;
     }
@@ -222,6 +223,7 @@ $player-inline-size: calc((100vb - 216px) * 1.7778);
     @media (width <= 1050px) {
       block-size: auto;
       margin-inline: 0;
+      max-block-size: 500px;
     }
   }
 

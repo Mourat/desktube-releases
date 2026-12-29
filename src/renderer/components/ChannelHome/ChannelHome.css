@@ -31,7 +31,6 @@
   grid-auto-flow: column;
   grid-template-columns: none;
   overflow-inline: auto;
-  scrollbar-width: thin;
 }
 
 .shelfRow :deep(.avatarLink) {

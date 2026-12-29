@@ -2139,14 +2139,15 @@ html[lang='ur'] [data-prefix='fas'][data-icon='circle-question'] {
   }
 }
 
+/* Thin, and wider under the mouse */
 ::-webkit-scrollbar {
-  inline-size: auto;
-  block-size: auto;
+  inline-size: 7px;
+  block-size: 7px;
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--scrollbar-color);
-  border-radius: 6px;
+  border-radius: 4px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }

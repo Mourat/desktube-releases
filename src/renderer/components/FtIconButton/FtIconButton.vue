@@ -96,13 +96,22 @@
               :class="{
                 listItemDivider: option.type === 'divider',
                 listItem: option.type !== 'divider',
+                withIcon: option.icon,
                 active: option.active
               }"
               @click="handleDropdownClick(option.value)"
               @keydown.enter="handleDropdownClick(option.value)"
               @keydown.space="handleDropdownClick(option.value)"
             >
-              <div class="checkmarkColumn">
+              <FontAwesomeIcon
+                v-if="option.icon"
+                class="optionIcon"
+                :icon="option.icon"
+              />
+              <div
+                v-else
+                class="checkmarkColumn"
+              >
                 <FontAwesomeIcon
                   v-if="option.active"
                   :icon="['fas', 'check']"
@@ -170,6 +179,7 @@ const props = defineProps({
     // - label: String (if type === 'labelValue')
     // - value: String (if type === 'labelValue')
     // - (OPTIONAL) active: Number (if type === 'labelValue')
+    // - (OPTIONAL) icon: Array (if type === 'labelValue')
     type: Array,
     default: () => []
   },

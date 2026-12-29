@@ -1,12 +1,13 @@
 <template>
   <FtCard
-    class="relative"
+    ref="panel"
+    class="playlistPanel"
     :class="{ isCollapsed }"
   >
     <FtLoader
       v-if="isLoading"
     />
-    <div
+    <template
       v-else
     >
       <div class="playlistHeader">
@@ -31,78 +32,26 @@
         >
           <FontAwesomeIcon
             class="playlistIcon"
-            :icon="['fas', isCollapsed ? 'angle-down' : 'angle-up']"
+            :icon="['fas', isCollapsed ? 'angle-down' : 'xmark']"
           />
         </button>
       </div>
-      <template
-        v-if="!isCollapsed && channelName !== ''"
-      >
+      <div class="playlistIndex">
         <RouterLink
           v-if="channelId"
           class="channelName"
           dir="auto"
           :to="`/channel/${channelId}`"
         >
-          {{ channelName }} -
+          {{ channelName }}
         </RouterLink>
         <bdi
-          v-else
-          class="channelName"
+          v-else-if="channelName"
         >
-          {{ channelName }} -
+          {{ channelName }}
         </bdi>
-      </template>
-      <span
-        class="playlistIndex"
-        :class="{ isCollapsed }"
-      >
-        <label for="playlistProgressBar">
-          {{ currentVideoIndexOneBased }} / {{ playlistVideoCount }}
-        </label>
-
-        <!-- eslint-disable vuejs-accessibility/mouse-events-have-key-events, vuejs-accessibility/click-events-have-key-events -->
-        <div
-          v-if="!isCollapsed && !shuffleEnabled && !reversePlaylist"
-          class="playlistProgressBarContainer"
-          @mouseenter="showProgressBarPreview = true"
-          @mouseleave="showProgressBarPreview = false"
-          @mousemove="updateProgressBarPreview"
-        >
-          <div
-            ref="playlistProgressBar"
-            class="playlistProgressBar"
-            :class="{ expanded: showProgressBarPreview }"
-            @click="handleProgressBarClick"
-          >
-            <div
-              class="playlistProgressBarFill"
-              :style="{ width: (currentVideoIndexOneBased / playlistVideoCount) * 100 + '%' }"
-            />
-            <div
-              v-if="showProgressBarPreview"
-              class="progressBarPreview"
-              :style="{ left: previewPosition + '%', transform: `translateX(${ previewTransformXPercentage }%)` }"
-            >
-              <div class="previewTooltip">
-                <img
-                  v-if="previewVideoThumbnail"
-                  :src="previewVideoThumbnail"
-                  alt=""
-                  class="previewThumbnail"
-                >
-                <div class="previewText">
-                  {{ previewVideoIndex }} / {{ playlistVideoCount }}
-                </div>
-                <div
-                  class="previewVideoTitle"
-                  dir="auto"
-                >{{ previewVideoTitle }}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </span>
+        {{ channelName ? '- ' : '' }}{{ currentVideoIndexOneBased }}/{{ Math.max(playlistTotalVideoCount, playlistVideoCount) }}
+      </div>
       <div
         v-show="!isCollapsed"
         class="playlistButtons"
@@ -170,15 +119,18 @@
           :is-current-video="currentVideoIndexZeroBased === index"
           appearance="watchPlaylistItem"
           :initial-visible-state="index < (currentVideoIndexZeroBased + 4) && index > (currentVideoIndexZeroBased - 4)"
+          :can-remove-from-playlist="isOfAccount && playlistId !== 'LL'"
           @pause-player="pausePlayer"
+          @remove-from-playlist="removeVideo"
         />
         <p
-          v-if="playlistUnavailableVideoCount > 0"
+          v-if="playlistUnavailableVideoCount > 0 && !isOfAccount"
+          class="unavailable"
         >
           {{ t('Video.Playlist.Unavailable videos are hidden', { count: playlistUnavailableVideoCount }, playlistUnavailableVideoCount) }}
         </p>
       </div>
-    </div>
+    </template>
   </FtCard>
 </template>
 
@@ -201,7 +153,7 @@ import {
   parseLocalPlaylistVideos,
   untilEndOfLocalPlayList,
 } from '../../helpers/api/local'
-import { getAccountPlaylist, getTvPage, PRIVATE_PLAYLISTS } from '../../helpers/api/account'
+import { getAccountPlaylist, getTvPage, PRIVATE_PLAYLISTS, setInPlaylist } from '../../helpers/api/account'
 import { invidiousGetPlaylistInfo, fetchAllInvidiousPlaylistVideos } from '../../helpers/api/invidious'
 import { getSortedPlaylistItems, SORT_BY_VALUES } from '../../helpers/playlists'
 
@@ -243,24 +195,23 @@ const channelName = ref('')
 const playlistTitle = ref('')
 const playlistTotalVideoCount = ref(0)
 const playlistItems = shallowRef([])
+/** The account has loaded it, so its videos can be removed */
+const isOfAccount = ref(false)
 const randomizedPlaylistItems = shallowRef([])
-const showProgressBarPreview = ref(false)
-const previewPosition = ref(0)
-const previewVideoIndex = ref(1)
-const windowWidth = ref(window.innerWidth)
 let savedScrollTop = 0
 let lastScrolledVideoId = null
 let prevVideoBeforeDeletion = null
 let getPlaylistInfoRun = false
+/** @type {ResizeObserver | undefined} */
+let playerSize
+
+const panel = useTemplateRef('panel')
 
 /** @type {import('vue').ComputedRef<'local' | 'invidious'>} */
 const backendPreference = computed(() => store.getters.getBackendPreference)
 
 /** @type {import('vue').ComputedRef<boolean>} */
 const backendFallback = computed(() => store.getters.getBackendFallback)
-
-/** @type {import('vue').ComputedRef<string>} */
-const currentInvidiousInstanceUrl = computed(() => store.getters.getCurrentInvidiousInstanceUrl)
 
 const isUserPlaylist = computed(() => props.playlistType === 'user')
 
@@ -314,43 +265,6 @@ const userPlaylistSortOrder = computed(() => store.getters.getUserPlaylistSortOr
 
 const sortOrder = computed(() => isUserPlaylist.value ? userPlaylistSortOrder.value : SORT_BY_VALUES.Custom)
 
-const previewTransformXPercentage = computed(() => {
-  // Breakpoint for single-column-template
-  if (windowWidth.value > 1050) {
-    // Align left when preview is on the right half to avoid going out of right side of the window
-    return previewPosition.value <= 50 ? -50 : -100
-  }
-
-  // Align left/right to avoid going out of either side of the window
-  return previewPosition.value <= 50 ? 0 : -100
-})
-
-const previewVideoTitle = computed(() => {
-  const index = previewVideoIndex.value - 1
-
-  if (index >= 0 && index < playlistItems.value.length) {
-    return playlistItems.value[index].title || 'Unknown Title'
-  }
-  return ''
-})
-
-const previewVideoThumbnail = computed(() => {
-  const index = previewVideoIndex.value - 1
-
-  if (index >= 0 && index < playlistItems.value.length) {
-    const videoId = playlistItems.value[index].videoId
-
-    if (videoId) {
-      const baseUrl = backendPreference.value === 'invidious'
-        ? currentInvidiousInstanceUrl.value
-        : 'https://i.ytimg.com'
-      return `${baseUrl}/vi/${videoId}/default.jpg`
-    }
-  }
-
-  return null
-})
-
 watch(userPlaylistsReady, () => {
   getPlaylistInfoWithDelay()
 })
@@ -367,6 +281,8 @@ watch(selectedUserPlaylistLastUpdatedAt, () => {
 })
 
 watch(() => props.videoId, (newId, oldId) => {
+  prevVideoBeforeDeletion = null
+
   if (!isCollapsed.value) {
     nextTick(scrollToCurrentVideo)
   }
@@ -428,7 +344,12 @@ onMounted(() => {
     navigator.mediaSession.setActionHandler('nexttrack', playNextVideo)
   }
 
-  window.addEventListener('resize', calculateWindowWidth)
+  // As high as the player, as on the site
+  const player = panel.value.$el.closest('.sidebarArea')?.parentElement.querySelector('.videoAreaMargin')
+  if (player) {
+    playerSize = new ResizeObserver(() => panel.value?.$el.style.setProperty('--player-block-size', `${player.offsetHeight}px`))
+    playerSize.observe(player)
+  }
 })
 
 onBeforeUnmount(() => {
@@ -437,7 +358,7 @@ onBeforeUnmount(() => {
     navigator.mediaSession.setActionHandler('nexttrack', null)
   }
 
-  window.removeEventListener('resize', calculateWindowWidth)
+  playerSize?.disconnect()
 })
 
 /**
@@ -480,6 +401,7 @@ function getPlaylistInfoWithDelay() {
 
 async function getPlaylistInformation() {
   isLoading.value = true
+  isOfAccount.value = false
 
   const isPrivate = props.playlistType === 'account' || props.playlistId in PRIVATE_PLAYLISTS
   if (isPrivate && await getPlaylistInformationOfAccount()) { return }
@@ -653,8 +575,8 @@ async function loadCachedPlaylistInformation(cachedPlaylist) {
 
   const videos = cachedPlaylist.items
   if (props.playlistType === 'account') {
+    isOfAccount.value = true
     await addPagesOfAccount(videos, cachedPlaylist.continuationData)
-    playlistTotalVideoCount.value = videos.length
   } else if (!process.env.SUPPORTS_LOCAL_API || backendPreference.value === 'invidious') {
     const nextIndex = cachedPlaylist.nextIndex
     if (nextIndex !== -1) {
@@ -696,11 +618,12 @@ async function getPlaylistInformationOfAccount() {
   if (!store.getters.getSignedIn) { return false }
 
   try {
-    const { title, videos, continuation } = await getAccountPlaylist(props.playlistId)
+    const { title, videos, videoCount, continuation } = await getAccountPlaylist(props.playlistId)
     await addPagesOfAccount(videos, continuation)
 
     playlistTitle.value = title
-    playlistTotalVideoCount.value = videos.length
+    isOfAccount.value = true
+    playlistTotalVideoCount.value = videoCount ?? videos.length
     channelName.value = ''
     channelId.value = ''
     playlistItems.value = videos
@@ -864,42 +787,26 @@ function pausePlayer() {
   emit('pause-player')
 }
 
-const playlistProgressBar = useTemplateRef('playlistProgressBar')
-
-/**
- * @param {MouseEvent} event
- */
-function updateProgressBarPreview(event) {
-  if (!showProgressBarPreview.value) return
-
-  const rect = playlistProgressBar.value.getBoundingClientRect()
-  const mouseX = event.clientX - rect.left
-  const progressBarWidth = rect.width
-  const percentage = Math.max(0, Math.min(100, (mouseX / progressBarWidth) * 100))
-
-  previewPosition.value = percentage
-  previewVideoIndex.value = Math.max(1, Math.min(playlistVideoCount.value, Math.ceil((percentage / 100) * playlistVideoCount.value)))
-}
-
-/**
- * @param {PointerEvent} event
- */
-function handleProgressBarClick(event) {
-  const rect = event.currentTarget.getBoundingClientRect()
-  const clickX = event.clientX - rect.left
-  const progressBarWidth = rect.width
-  const clickPercentage = clickX / progressBarWidth
-
-  const targetVideoIndex = Math.max(1, Math.min(playlistVideoCount.value, Math.ceil(clickPercentage * playlistVideoCount.value)))
-  const targetArrayIndex = targetVideoIndex - 1
-
-  if (targetArrayIndex >= 0 && targetArrayIndex < playlistItems.value.length) {
-    scrollToVideo(targetArrayIndex)
+/** @param {string} videoId */
+async function removeVideo(videoId) {
+  try {
+    await setInPlaylist(props.playlistId, videoId, false)
+  } catch (error) {
+    console.error(error)
+    showToast(t('YouDesk.Account error'))
+    return
   }
-}
 
-function calculateWindowWidth() {
-  windowWidth.value = window.innerWidth
+  // The open video goes on, and the next one is the one that came after it
+  if (videoId === props.videoId) {
+    prevVideoBeforeDeletion = playlistItems.value[currentVideoIndexZeroBased.value - 1] ?? null
+  }
+
+  const isOther = item => item.videoId !== videoId
+  playlistItems.value = playlistItems.value.filter(isOther)
+  randomizedPlaylistItems.value = randomizedPlaylistItems.value.filter(isOther)
+  playlistTotalVideoCount.value--
+  showToast(t('YouDesk.Removed'))
 }
 
 const videoIsLastInInPlaylistItems = computed(() => {

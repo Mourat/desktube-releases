@@ -96,8 +96,10 @@ $grid-mode-grab-bar-padding: 1em;
     }
 
     .thumbnailImage {
-      @include is-sidebar-item {
-        block-size: 75px;
+      @include is-watch-playlist-item {
+        block-size: 56px;
+        inline-size: 100px;
+        object-fit: cover;
       }
 
       @include is-recommendation {
