@@ -177,6 +177,7 @@ import {
   copyToClipboard,
 } from '../../helpers/utils.js'
 import { MANIFEST_TYPE_SABR } from '../../helpers/player/SabrManifestParser.js'
+import { rememberFormats } from '../../helpers/player/sabr-start'
 import { setupSabrScheme } from '../../helpers/player/SabrSchemePlugin.js'
 import { differentQuality } from '../../helpers/player/shown-quality.js'
 
@@ -789,8 +790,8 @@ function getPlayerConfig(format, useAutoQuality = false) {
       // This only affects the "auto" quality, users can still manually select whatever quality they want.
       restrictToElementSize: useAutoQuality,
 
-      // The first seconds are asked for before `setDashQuality` can select anything,
-      // and they would be shown in a lower quality than the menu says
+      // The first piece of the video is asked for before `setDashQuality` can select anything.
+      // In another quality it would be thrown away, and the video would start later
       ...useAutoQuality || format !== 'dash'
         ? {}
         : {
@@ -799,6 +800,9 @@ function getPlayerConfig(format, useAutoQuality = false) {
             restrictions: { maxHeight: defaultQuality.value, maxWidth: Math.ceil(defaultQuality.value * 16 / 9) }
           }
     },
+
+    // The sound of the author, not "Stable Volume" or a dubbed one
+    preferredAudio: [{ role: 'main' }],
 
     // Prioritise variants that are predicted to play:
     // - `smooth`: without dropping frames
@@ -1540,7 +1544,8 @@ function setDashQuality(quality, audioBandwidth, label) {
 
     chosenVariant = findMostSimilarAudioBandwidth(matches, audioBandwidth)
   } else {
-    chosenVariant = matches[0]
+    // The one that plays already can differ from the first one only in the sound
+    chosenVariant = matches.find(({ active, height }) => active && height === matches[0].height) ?? matches[0]
   }
 
   player.selectVariantTrack(chosenVariant)
@@ -3056,6 +3061,7 @@ async function handleLoaded() {
 
   if (process.env.SUPPORTS_LOCAL_API && props.format !== 'legacy' && props.manifestMimeType === MANIFEST_TYPE_SABR) {
     sabrManifest = player.getManifest()
+    if (props.format === 'dash') { rememberFormats(player.getVariantTracks().find(track => track.active)) }
   }
 
   // For SABR we include the thumbnails, chapters and subtitles in the manifest
