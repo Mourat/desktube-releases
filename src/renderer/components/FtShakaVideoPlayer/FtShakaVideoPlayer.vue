@@ -25,6 +25,7 @@
       @play="handlePlay"
       @pause="handlePause"
       @ended="handleEnded"
+      @seeking="hasEnded = false"
       @canplay="handleCanPlay"
       @resize="updateShownQuality"
       @volumechange="updateVolume"
@@ -43,6 +44,12 @@
       v-if="vrProjection === 'EQUIRECTANGULAR'"
       ref="vrCanvas"
       class="vrCanvas"
+    />
+    <EndScreen
+      v-if="hasEnded && !isShort"
+      :videos="nextVideos"
+      :thumbnail="thumbnail"
+      @replay="video.play()"
     />
     <div
       v-if="showStats"
@@ -138,6 +145,8 @@ import { FontAwesomeIcon, FontAwesomeLayers } from '@fortawesome/vue-fontawesome
 import shaka from 'shaka-player'
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+
+import EndScreen from '../EndScreen/EndScreen.vue'
 
 import store from '../../store/index.js'
 
@@ -304,6 +313,11 @@ const props = defineProps({
   delayLoadUntilUnix: {
     type: Number,
     default: 0
+  },
+  /** Shown when the video is over */
+  nextVideos: {
+    type: Array,
+    default: () => ([])
   },
 })
 
@@ -1226,7 +1240,12 @@ watch(locale, setLocale)
 
 // #region video event handlers
 
+// Many videos stop without a real end, which looks as if the player hung
+const hasEnded = ref(false)
+
 function handlePlay() {
+  hasEnded.value = false
+
   if (process.env.IS_ELECTRON) {
     window.ftElectron.startPowerSaveBlocker()
   }
@@ -1248,6 +1267,7 @@ function handlePause() {
 }
 
 function handleEnded() {
+  hasEnded.value = true
   stopPowerSaveBlocker()
 
   if ('mediaSession' in navigator) {
