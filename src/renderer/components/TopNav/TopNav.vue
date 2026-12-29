@@ -27,7 +27,7 @@
       >
         <FtInput
           ref="searchInput"
-          :placeholder="t('YouDesk.Search')"
+          :placeholder="t('App.Search')"
           class="searchInput"
           is-search
           :action-button-label="t('Search Bar.Search')"

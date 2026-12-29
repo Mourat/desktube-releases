@@ -8,14 +8,14 @@
         alt=""
       >
       <h1 dir="auto">
-        {{ account.name || $t('YouDesk.Library') }}
+        {{ account.name || $t('App.Library') }}
       </h1>
       <RouterLink
         v-if="!account.signedIn"
         class="filledButton"
         to="/sign-in"
       >
-        {{ $t('YouDesk.Sign in') }}
+        {{ $t('App.Sign in') }}
       </RouterLink>
     </header>
     <section
@@ -52,7 +52,7 @@
         v-else
         class="empty"
       >
-        {{ $t('YouDesk.Empty') }}
+        {{ $t('App.Empty') }}
       </p>
     </section>
   </div>
@@ -80,14 +80,14 @@ const pages = shallowReactive({})
 
 const shelves = computed(() => account.value.signedIn
   ? [
-      { path: '/history', title: t('YouDesk.History'), items: videos(TV_PAGES.HISTORY) },
-      { path: '/userplaylists', title: t('YouDesk.Playlists'), items: (pages[TV_PAGES.PLAYLISTS]?.playlists ?? []).slice(0, LIMIT) },
-      { path: '/feed/WL', title: t('YouDesk.Watch later'), items: videos(TV_PAGES.WATCH_LATER) },
-      { path: '/feed/LL', title: t('YouDesk.Liked videos'), items: videos(TV_PAGES.LIKED) }
+      { path: '/history', title: t('App.History'), items: videos(TV_PAGES.HISTORY) },
+      { path: '/userplaylists', title: t('App.Playlists'), items: (pages[TV_PAGES.PLAYLISTS]?.playlists ?? []).slice(0, LIMIT) },
+      { path: '/feed/WL', title: t('App.Watch later'), items: videos(TV_PAGES.WATCH_LATER) },
+      { path: '/feed/LL', title: t('App.Liked videos'), items: videos(TV_PAGES.LIKED) }
     ]
   : [
-      { path: '/history', title: t('YouDesk.History'), items: store.getters.getHistoryCacheSorted.slice(0, LIMIT) },
-      { path: '/userplaylists', title: t('YouDesk.Playlists'), items: store.getters.getAllPlaylists.slice(0, LIMIT) }
+      { path: '/history', title: t('App.History'), items: store.getters.getHistoryCacheSorted.slice(0, LIMIT) },
+      { path: '/userplaylists', title: t('App.Playlists'), items: store.getters.getAllPlaylists.slice(0, LIMIT) }
     ])
 
 function videos(page) {

@@ -62,10 +62,10 @@
           @change="updateAutoplayVideos"
         />
         <FtToggleSwitch
-          :label="t('YouDesk.Video previews')"
+          :label="t('App.Video previews')"
           :compact="true"
           :default-value="videoPreviews"
-          :tooltip="t('YouDesk.Video previews hint')"
+          :tooltip="t('App.Video previews hint')"
           @change="updateVideoPreviews"
         />
         <FtToggleSwitch

@@ -793,7 +793,7 @@ async function removeVideo(videoId) {
     await setInPlaylist(props.playlistId, videoId, false)
   } catch (error) {
     console.error(error)
-    showToast(t('YouDesk.Account error'))
+    showToast(t('App.Account error'))
     return
   }
 
@@ -806,7 +806,7 @@ async function removeVideo(videoId) {
   playlistItems.value = playlistItems.value.filter(isOther)
   randomizedPlaylistItems.value = randomizedPlaylistItems.value.filter(isOther)
   playlistTotalVideoCount.value--
-  showToast(t('YouDesk.Removed'))
+  showToast(t('App.Removed'))
 }
 
 const videoIsLastInInPlaylistItems = computed(() => {

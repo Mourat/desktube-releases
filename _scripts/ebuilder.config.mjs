@@ -2,7 +2,7 @@ import packageDetails from '../package.json' with { type: 'json' }
 
 /** @satisfies {import('electron-builder').Configuration} */
 export default {
-  appId: 'app.youdesk',
+  appId: 'app.tivitube',
   copyright: 'Copyleft © 2020-2026',
   // asar: false,
   // compression: 'store',
@@ -14,7 +14,7 @@ export default {
     {
       name: packageDetails.displayName,
       schemes: [
-        'youdesk'
+        'tivitube'
       ]
     }
   ],
@@ -45,6 +45,14 @@ export default {
         x: 130,
         y: 230,
       },
+      // Copies up to 0.1.41 look for this name when they update themselves. Remove together with src/main/oldName.js
+      {
+        path: `${packageDetails.productName}.app`,
+        name: 'YouDesk.app',
+        type: 'link',
+        x: 130,
+        y: 700,
+      },
     ],
     window: {
       height: 380,
@@ -55,7 +63,7 @@ export default {
     category: 'AudioVideo;Video;Player;Feed;Network',
     desktop: { entry: { Name: packageDetails.displayName } },
     icon: '_icons/icon.svg',
-    maintainer: 'YouDesk <youdesk@localhost>',
+    maintainer: 'TiviTube <tivitube@localhost>',
     syncDesktopName: true,
     target: ['deb', 'AppImage'],
   },
@@ -77,8 +85,8 @@ export default {
       'libuuid1',
       'libsecret-1-0'
     ],
-    // The package had this name up to 0.1.26. Remove together with src/main/oldName.js
-    fpm: ['--conflicts=streamtube-desktop', '--replaces=streamtube-desktop']
+    // The earlier names of the package. Remove together with src/main/oldName.js
+    fpm: ['youdesk', 'streamtube-desktop'].flatMap(name => [`--conflicts=${name}`, `--replaces=${name}`])
   },
   toolsets: {
     appimage: '1.0.3'
@@ -117,10 +125,10 @@ export default {
     type: 'distribution',
     extendInfo: {
       CFBundleURLTypes: [
-        'youdesk'
+        'tivitube'
       ],
       CFBundleURLSchemes: [
-        'youdesk'
+        'tivitube'
       ],
 
       // Clear the default usage descriptions in the Info.plist file set by Electron that we don't need

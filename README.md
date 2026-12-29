@@ -1,4 +1,4 @@
-# YouDesk
+# TiviTube
 
 Программа для просмотра YouTube на компьютере: вкладки, Shorts, комментарии, скачивание и русская
 озвучка Яндекса. Работает на Windows, Linux и macOS.
@@ -9,11 +9,11 @@
 
 | Система | Файл |
 |---|---|
-| Windows 10 и 11 | `YouDesk-*-windows-setup.exe` |
-| Linux (любой) | `YouDesk-*-linux.AppImage` |
-| Ubuntu, Debian, Mint | `youdesk_*_amd64.deb` |
-| Mac с Apple silicon (M1 и новее) | `YouDesk-*-mac-apple-silicon.dmg` |
-| Mac с Intel | `YouDesk-*-mac-intel.dmg` |
+| Windows 10 и 11 | `TiviTube-*-windows-setup.exe` |
+| Linux (любой) | `TiviTube-*-linux.AppImage` |
+| Ubuntu, Debian, Mint | `tivitube_*_amd64.deb` |
+| Mac с Apple silicon (M1 и новее) | `TiviTube-*-mac-apple-silicon.dmg` |
+| Mac с Intel | `TiviTube-*-mac-intel.dmg` |
 
 ## Первый запуск
 
@@ -40,6 +40,6 @@ node _scripts/build.mjs x64
 
 ## Лицензия
 
-YouDesk сделан на основе [FreeTube](https://github.com/FreeTubeApp/FreeTube) и
+TiviTube сделан на основе [FreeTube](https://github.com/FreeTubeApp/FreeTube) и
 распространяется по лицензии AGPL-3.0. Исходный код открыт и лежит в этом репозитории.
 Программа не связана с YouTube, Google и Яндексом.

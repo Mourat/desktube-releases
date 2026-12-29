@@ -10,7 +10,7 @@
     }"
     :style="shownQuality ? {
       '--shown-quality': `'${shownQuality}'`,
-      '--shown-quality-text': `'${t('YouDesk.Quality now', { quality: shownQuality })}'`
+      '--shown-quality-text': `'${t('App.Quality now', { quality: shownQuality })}'`
     } : null"
   >
     <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption -->

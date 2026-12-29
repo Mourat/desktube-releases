@@ -1174,8 +1174,8 @@ Screenshot Clipboard Error: Не удалось скопировать скри�
 SponsorBlock Disabled on Channel: SponsorBlock отключён для канала {channel}
 SponsorBlock Enabled on Channel: SponsorBlock включён для канала {channel}
 
-# Added by YouDesk
-YouDesk:
+# Texts of our own
+App:
   Voice-over account refused: "Яндекс: обычный перевод. Для живых голосов нужен вход, а ваш аккаунт Яндекс не принял. Выйдите из него и войдите снова."
   Voice-over no answer: "Яндекс не ответил{refusal}. Перевод может уже быть готов. Проверьте интернет. Если включён VPN, попробуйте без него или выберите другую страну."
   Quality now: "сейчас {quality}"
