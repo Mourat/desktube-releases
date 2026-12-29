@@ -27,7 +27,7 @@
 .logo {
   background: var(--logo-image) center / contain no-repeat;
   block-size: 20px;
-  inline-size: 94px;
+  inline-size: 104px;
 }
 
 .country {

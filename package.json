@@ -1,8 +1,8 @@
 {
-  "name": "tivitube",
-  "productName": "TiviTube",
-  "displayName": "TiviTube",
-  "desktopName": "tivitube.desktop",
+  "name": "desktube",
+  "productName": "DeskTube",
+  "displayName": "DeskTube",
+  "desktopName": "desktube.desktop",
   "description": "A desktop YouTube client with tabs, based on FreeTube",
   "version": "0.1.43",
   "license": "AGPL-3.0-or-later",
@@ -13,7 +13,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Mourat/tivitube-releases.git"
+    "url": "git+https://github.com/Mourat/desktube-releases.git"
   },
   "scripts": {
     "build": "pnpm run pack && pnpm run build-release:x64",

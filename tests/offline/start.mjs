@@ -22,7 +22,7 @@ import { answer } from './answers.mjs'
 const [appPath, ...appArguments] = process.argv.slice(2)
 if (!appPath) { throw new Error('Which app? Give the path of its executable') }
 
-const folder = mkdtempSync(join(tmpdir(), 'tivitube-offline-'))
+const folder = mkdtempSync(join(tmpdir(), 'desktube-offline-'))
 const [key, cert] = [join(folder, 'key.pem'), join(folder, 'cert.pem')]
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=offline', '-keyout', key, '-out', cert], { stdio: 'ignore' })
 

@@ -311,7 +311,7 @@ function runApp() {
 
   if (process.platform === 'win32') {
     // Without the id of the installed shortcut Windows shows no notifications
-    app.setAppUserModelId('app.tivitube')
+    app.setAppUserModelId('app.desktube')
     app.setUserTasks([
       {
         program: process.execPath,
@@ -360,15 +360,15 @@ function runApp() {
 
   // See: https://stackoverflow.com/questions/45570589/electron-protocol-handler-not-working-on-windows
   // remove so we can register each time as we run the app.
-  app.removeAsDefaultProtocolClient('tivitube')
+  app.removeAsDefaultProtocolClient('desktube')
 
   // If we are running a non-packaged version of the app && on windows
   if (process.env.NODE_ENV === 'development' && process.platform === 'win32') {
     // Set the path of electron.exe and your app.
     // These two additional parameters are only available on windows.
-    app.setAsDefaultProtocolClient('tivitube', process.execPath, [path.resolve(process.argv[1])])
+    app.setAsDefaultProtocolClient('desktube', process.execPath, [path.resolve(process.argv[1])])
   } else {
-    app.setAsDefaultProtocolClient('tivitube')
+    app.setAsDefaultProtocolClient('desktube')
   }
 
   if (process.env.NODE_ENV !== 'development') {
@@ -2466,9 +2466,9 @@ function runApp() {
   }
 
   function baseUrl(arg) {
-    let newArg = arg.replace('tivitube://', '')
+    let newArg = arg.replace('desktube://', '')
     // add support for authority free url
-      .replace('tivitube:', '')
+      .replace('desktube:', '')
 
     // fix for Qt URL, like `freetube://https//www.youtube.com/watch?v=...`
     // For details see https://github.com/FreeTubeApp/FreeTube/pull/3119
