@@ -5,7 +5,7 @@
 
 **[Скачать последнюю версию](../../releases/latest)**
 
-Версия для телефонов с Android: [PhoneTube](https://github.com/Mourat/phonetube-releases).
+Версия для телефонов с Android: [FonTube](https://github.com/Mourat/fontube-releases).
 
 | Система | Файл |
 |---|---|
