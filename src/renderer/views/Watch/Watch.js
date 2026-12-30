@@ -38,6 +38,7 @@ import {
 import { subscribersOf } from '../../helpers/api/owner'
 import { preloadShort, takePreloadedShort } from '../../helpers/api/shorts'
 import { takePreparedVideo } from '../../helpers/prepare-video'
+import { noteFailure } from '../../helpers/player/connection-loss'
 import { getSabrData, getSabrFormats, hasSabr } from '../../helpers/player/sabr-start'
 import { sortCaptions } from '../../helpers/player/utils'
 import { MANIFEST_TYPE_SABR } from '../../helpers/player/SabrManifestParser'
@@ -123,6 +124,7 @@ export default defineComponent({
       activeFormat: 'legacy',
       /** The video that was opened once more after a failure */
       reopenedId: '',
+      reopenedAt: 0,
       thumbnail: '',
       videoId: '',
       videoTitle: '',
@@ -998,12 +1000,12 @@ export default defineComponent({
               this.manifestMimeType = MANIFEST_TYPE_DASH
             } else {
               this.manifestSrc = null
-              if (this.legacyFormats.length > 0) { showToast(this.t('App.YouTube gives 360p')) }
+              this.noteLegacyOnly()
               this.enableLegacyFormat()
             }
           } else {
             this.manifestSrc = null
-            if (this.legacyFormats.length > 0) { showToast(this.t('App.YouTube gives 360p')) }
+            this.noteLegacyOnly()
             this.enableLegacyFormat()
           }
         }
@@ -1522,6 +1524,8 @@ export default defineComponent({
             this.errorMessage = '[BAD_HTTP_STATUS: 429] Ratelimited'
             return
           case 403:
+            // The addresses of a video belong to one IP address, and another VPN server has another
+            if (this.activeFormat === 'dash' && this.reopenAfterFailure(error)) { return }
             this.handleWatchProgressAutoSaveWhenProgressEnabled()
 
             if (new Date() > this.streamingDataExpiryDate) {
@@ -1549,11 +1553,39 @@ export default defineComponent({
         }
       }
 
-      this.handleActiveFormatUnavailable(error.code)
+      this.handleActiveFormatUnavailable(error)
     },
 
-    /** @param {number} [code] of the error */
-    handleActiveFormatUnavailable: function(code) {
+    noteLegacyOnly() {
+      if (this.legacyFormats.length === 0) { return }
+      noteFailure({ video: this.videoId, time: 0, then: 'YouTube gives 360p' })
+      showToast(this.t('App.YouTube gives 360p'))
+    },
+
+    /**
+     * A new session with YouTube, at the same place of the video. Not more than one in 5 minutes
+     * @param {import('shaka-player/dist/shaka-player.ui').default.util.Error} [error]
+     * @returns {boolean} whether the video is opened again
+     */
+    reopenAfterFailure(error) {
+      const again = this.reopenedId !== this.videoId || Date.now() - this.reopenedAt > 300_000
+      noteFailure({
+        video: this.videoId,
+        time: Math.round(this.getTimestamp()),
+        code: error?.code,
+        reason: String(error?.data?.[1]?.message ?? error?.data?.[1]),
+        then: again ? 'reopened' : 'gave up'
+      })
+      if (again) {
+        this.reopenedId = this.videoId
+        this.reopenedAt = Date.now()
+        this.reopen()
+      }
+      return again
+    },
+
+    /** @param {import('shaka-player/dist/shaka-player.ui').default.util.Error} [error] */
+    handleActiveFormatUnavailable: function(error) {
       if (this.isLive || this.isPostLiveDvr) {
         // live streams don't have legacy formats, so only switch between dash and audio
 
@@ -1570,13 +1602,9 @@ export default defineComponent({
         switch (this.activeFormat) {
           case 'dash':
             // One bad session with YouTube, and the video would stay at 360p
-            if (this.reopenedId !== this.videoId) {
-              this.reopenedId = this.videoId
-              this.reopen()
-              break
-            }
+            if (this.reopenAfterFailure(error)) { break }
             console.error('Unable to play DASH formats. Reverting to legacy formats...')
-            showToast(this.t('App.Full quality failed', { code }), 7000)
+            showToast(this.t('App.Full quality failed', { code: error?.code }), 7000)
             this.enableLegacyFormat()
             break
           case 'legacy':
