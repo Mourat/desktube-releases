@@ -39,7 +39,7 @@ test('the speed counts only the time of loading', () => {
   const meter = createSpeedMeter(() => time)
   assert.equal(meter.speed(), null)
   meter.start(); time += 1000; meter.received(250000); meter.stop()
-  time += 60000
+  time += 20000
   assert.equal(meter.speed(), 2e6)
   meter.start(); time += 1000
   assert.equal(meter.speed(), 1e6)
@@ -47,4 +47,13 @@ test('the speed counts only the time of loading', () => {
   assert.equal(meter.speed(), 0.15e6, 'the last seconds were slower')
   time += 20000
   assert.equal(meter.speed(), null)
+})
+
+test('a slow time long ago does not count any more', () => {
+  let time = 0
+  const meter = createSpeedMeter(() => time)
+  meter.start(); time += 8000; meter.received(1e6); meter.stop()
+  time += 40000
+  meter.start(); time += 500; meter.received(1e6); meter.stop()
+  assert.equal(meter.speed(), 16e6)
 })

@@ -288,7 +288,7 @@ function playerAnswer(id) {
     ...process.env.OFFLINE_SPEED && { playerConfig: { mediaCommonConfig: { mediaUstreamerRequestConfig: { videoPlaybackUstreamerConfig: 'AAAA' } } } },
     streamingData: {
       expiresInSeconds: '21600',
-      ...process.env.OFFLINE_SPEED && { serverAbrStreamingUrl: `https://sabr.test/videoplayback?file=${file}` },
+      ...process.env.OFFLINE_SPEED && { serverAbrStreamingUrl: `https://offline.googlevideo.com/videoplayback?file=${file}` },
       // Without sound, unlike the real one
       formats: [format(18, file, { mimeType: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"', bitrate: 60_000, fps: 12, qualityLabel: '360p', ...size(360, 640), audioQuality: 'AUDIO_QUALITY_LOW', audioChannels: 2, audioSampleRate: '44100' })],
       adaptiveFormats: [

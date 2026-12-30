@@ -2,22 +2,25 @@
 const WINDOW = 10_000
 /** A connection that has just become slow shows in this part of them */
 const LATEST = 4_000
+/** Older than the last one. With a lot in reserve little is loaded, and a slow time long ago would still count */
+const OLDEST = 30_000
 
 /** With fewer seconds in reserve the video may stop soon */
 export const LITTLE = 10
 
 /** @param {() => number} now */
 export function createSpeedMeter(now = Date.now) {
-  /** @type {{ ms: number, bytes: number }[]} */
+  /** @type {{ at: number, ms: number, bytes: number }[]} */
   let samples = []
   let loading = 0
   let last = 0
 
   const note = (bytes) => {
     const time = now()
-    if (loading > 0) { samples.push({ ms: time - last, bytes }) }
+    if (loading > 0) { samples.push({ at: time, ms: time - last, bytes }) }
     last = time
 
+    samples = samples.filter(({ at }) => samples.at(-1).at - at <= OLDEST)
     let ms = 0
     const oldest = samples.findLastIndex(sample => (ms += sample.ms) > WINDOW)
     if (oldest > 0) { samples = samples.slice(oldest) }

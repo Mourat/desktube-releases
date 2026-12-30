@@ -697,7 +697,7 @@ export function createSabrSession(sabrData) {
 
     /**
      * Pieces that were asked for before the player exists, by their address
-     * @type {Map<string, Promise<shaka.extern.Response>>}
+     * @type {Map<string, shaka.extern.IAbortableOperation<shaka.extern.Response>>}
      */
     early: new Map(),
 
@@ -730,7 +730,7 @@ export function createSabrSession(sabrData) {
  *   drcEnabled: boolean,
  *   enableVoiceBoost: boolean
  * }} choice
- * @param {Promise<shaka.extern.Response>} [early]
+ * @param {shaka.extern.IAbortableOperation<shaka.extern.Response>} [early]
  */
 function startRequest(session, uri, request, requestType, headersReceived, choice, early) {
   const { sabrStreamState, initDataCache, eventEmitter, poToken, clientInfo, videoPlaybackUstreamerConfig } = session
@@ -863,12 +863,13 @@ function startRequest(session, uri, request, requestType, headersReceived, choic
 
   const send = () => doRequest(opInputs, currentState)
   const pendingRequest = early
-    ? early.then(({ data }) => ({ uri, originalUri: uri, data, status: 200, headers: {}, fromCache: true, originalRequest: request }), send)
+    ? early.promise.then(({ data }) => ({ uri, originalUri: uri, data, status: 200, headers: {}, fromCache: true, originalRequest: request }), send)
     : send()
 
   const op = new AbortableOperation(pendingRequest, () => {
     abortStatus.cancelled = true
     abortController.abort()
+    early?.abort()
     return Promise.resolve()
   })
 
@@ -890,7 +891,7 @@ const EARLY_TIMEOUT = 30_000
  * @returns {Promise<shaka.extern.Response>}
  */
 export function requestEarly(session, uri, [audioFormatId, videoFormatId]) {
-  const { promise } = startRequest(
+  const operation = startRequest(
     session,
     uri,
     { uris: [uri], retryParameters: { timeout: EARLY_TIMEOUT } },
@@ -909,8 +910,8 @@ export function requestEarly(session, uri, [audioFormatId, videoFormatId]) {
       enableVoiceBoost: false
     }
   )
-  session.early.set(uri, promise)
-  return promise
+  session.early.set(uri, operation)
+  return operation.promise
 }
 
 /**
@@ -1015,6 +1016,7 @@ export function setupSabrScheme(sabrData, getPlayer, getManifest, playerWidth, p
   const cleanup = () => {
     shaka.net.NetworkingEngine.unregisterScheme('sabr')
     initDataCache.clear()
+    session.early.forEach(operation => operation.abort())
     session.early.clear()
   }
 

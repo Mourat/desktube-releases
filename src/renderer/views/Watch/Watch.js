@@ -1405,10 +1405,20 @@ export default defineComponent({
       if (!this.isShort && !this.playNextTimeout) { this.$refs.player?.exitFullscreen() }
     },
 
+    handleShortEnded: async function () {
+      const id = this.videoId
+      // Who reads the comments stays with the short. After hours without a click it repeats too, as it asks YouTube for nothing then
+      const goesOn = this.$store.getters.getAutoplayShorts && !this.shortsPanel && !this.blockVideoAutoplay
+      if (goesOn && await this.$refs.shortsNavigation.showNext()) { return }
+      if (id !== this.videoId || !this.$refs.player) { return }
+
+      this.$refs.player.setCurrentTime(0)
+      this.$refs.player.play()
+    },
+
     handleVideoEnded: function () {
       if (this.isShort) {
-        this.$refs.player.setCurrentTime(0)
-        this.$refs.player.play()
+        this.handleShortEnded()
         return
       }
 
