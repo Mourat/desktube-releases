@@ -2885,6 +2885,8 @@ onMounted(async () => {
     videoElement,
     vrCanvas.value
   )
+  // Until configureUI() shaka shows its own set of buttons
+  container.value.classList.add('unready')
 
   // This has to be called after creating the UI, so that the player uses the UI's UITextDisplayer
   // otherwise it uses the browsers native captions which get displayed underneath the UI controls
@@ -2947,6 +2949,7 @@ onMounted(async () => {
 
   controls.addEventListener('uiupdated', addUICustomizations)
   configureUI(true)
+  container.value.classList.remove('unready')
 
   document.removeEventListener('keydown', keyboardShortcutHandler)
   document.addEventListener('keydown', keyboardShortcutHandler)
