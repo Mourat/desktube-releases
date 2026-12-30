@@ -36,6 +36,7 @@ import {
   parseLocalTextRuns,
   parseLocalWatchNextVideo
 } from '../../helpers/api/local'
+import { subscribersOf } from '../../helpers/api/owner'
 import { preloadShort, takePreloadedShort } from '../../helpers/api/shorts'
 import { takePreparedVideo } from '../../helpers/prepare-video'
 import { getSabrData, getSabrFormats, hasSabr } from '../../helpers/player/sabr-start'
@@ -723,8 +724,8 @@ export default defineComponent({
         this.isPostLiveDvr = !!result.basic_info.is_post_live_dvr
         this.isUnlisted = !!result.basic_info.is_unlisted
 
-        const subscriberCount = result.secondary_info?.owner?.subscriber_count
-        const subCount = (subscriberCount != null && !subscriberCount.isEmpty()) ? parseLocalSubscriberCount(subscriberCount.text) : NaN
+        const subscribers = subscribersOf(result.secondary_info?.owner)
+        const subCount = subscribers ? parseLocalSubscriberCount(subscribers) : NaN
 
         if (!isNaN(subCount)) {
           this.channelSubscriptionCountText = subCount >= 10000 ? formatNumber(subCount, { notation: 'compact' }) : formatSubscriberCount(subCount)
