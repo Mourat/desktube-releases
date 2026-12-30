@@ -121,6 +121,8 @@ export default defineComponent({
       upcomingTimeLeft: null,
       /** @type {'dash' | 'audio' | 'legacy'} */
       activeFormat: 'legacy',
+      /** The video that was opened once more after a failure */
+      reopenedId: '',
       thumbnail: '',
       videoId: '',
       videoTitle: '',
@@ -996,10 +998,12 @@ export default defineComponent({
               this.manifestMimeType = MANIFEST_TYPE_DASH
             } else {
               this.manifestSrc = null
+              if (this.legacyFormats.length > 0) { showToast(this.t('App.YouTube gives 360p')) }
               this.enableLegacyFormat()
             }
           } else {
             this.manifestSrc = null
+            if (this.legacyFormats.length > 0) { showToast(this.t('App.YouTube gives 360p')) }
             this.enableLegacyFormat()
           }
         }
@@ -1545,10 +1549,11 @@ export default defineComponent({
         }
       }
 
-      this.handleActiveFormatUnavailable()
+      this.handleActiveFormatUnavailable(error.code)
     },
 
-    handleActiveFormatUnavailable: function() {
+    /** @param {number} [code] of the error */
+    handleActiveFormatUnavailable: function(code) {
       if (this.isLive || this.isPostLiveDvr) {
         // live streams don't have legacy formats, so only switch between dash and audio
 
@@ -1564,7 +1569,14 @@ export default defineComponent({
 
         switch (this.activeFormat) {
           case 'dash':
+            // One bad session with YouTube, and the video would stay at 360p
+            if (this.reopenedId !== this.videoId) {
+              this.reopenedId = this.videoId
+              this.reopen()
+              break
+            }
             console.error('Unable to play DASH formats. Reverting to legacy formats...')
+            showToast(this.t('App.Full quality failed', { code }), 7000)
             this.enableLegacyFormat()
             break
           case 'legacy':
@@ -1777,6 +1789,10 @@ export default defineComponent({
 
     async onSabrReloadRequested() {
       showToast('Reloading player according to SABR request')
+      await this.reopen()
+    },
+
+    async reopen() {
       await this.saveWatchProgressForReload()
       await this.reloadView()
     },
