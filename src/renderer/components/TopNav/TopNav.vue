@@ -60,7 +60,6 @@ import store from '../../store/index'
 import { MOBILE_WIDTH_THRESHOLD, SEARCH_RESULTS_DISPLAY_LIMIT } from '../../../constants'
 import { debounce, openInternalPath } from '../../helpers/utils'
 import { clearLocalSearchSuggestionsSession, getLocalClip, getLocalSearchSuggestions } from '../../helpers/api/local'
-import { getClipInvidious, getInvidiousSearchSuggestions } from '../../helpers/api/invidious'
 
 const { t } = useI18n()
 
@@ -163,7 +162,7 @@ function goToSearch(queryText, { event }) {
           timestamp = result.timestamp
           playlistId = result.playlistId
         } else if (result.urlType === 'clip') {
-          const clipResult = await getClip(result.clipId)
+          const clipResult = await getLocalClip(result.clipId)
           videoId = clipResult.videoId
           timestamp = clipResult.startTime
         }
@@ -309,17 +308,8 @@ function getSearchSuggestionsDebounce(query) {
   }
 }
 
-/** @type {import('vue').ComputedRef<'local' | 'invidious'>} */
-const backendPreference = computed(() => store.getters.getBackendPreference)
-/** @type {import('vue').ComputedRef<boolean>} */
-const backendFallback = computed(() => store.getters.getBackendFallback)
-
 const debounceSearchResults = debounce(/** @param {string} query */(query) => {
-  if (!process.env.SUPPORTS_LOCAL_API || backendPreference.value === 'invidious') {
-    getSearchSuggestionsInvidious(query)
-  } else {
-    getSearchSuggestionsLocal(query)
-  }
+  getSearchSuggestionsLocal(query)
 }, 200)
 
 /**
@@ -329,26 +319,6 @@ async function getSearchSuggestionsLocal(query) {
   searchSuggestionsDataList.value = query.length > 0
     ? await getLocalSearchSuggestions(query)
     : []
-}
-
-async function getSearchSuggestionsInvidious(query) {
-  if (query === '') {
-    searchSuggestionsDataList.value = []
-    return
-  }
-
-  try {
-    searchSuggestionsDataList.value = (await getInvidiousSearchSuggestions(query)).suggestions
-  } catch (err) {
-    console.error(err)
-
-    if (process.env.SUPPORTS_LOCAL_API && backendFallback.value) {
-      console.error(
-        'Error gettings search suggestions.  Falling back to Local API'
-      )
-      getSearchSuggestionsLocal(query)
-    }
-  }
 }
 
 /**
@@ -401,36 +371,6 @@ function handleWindowResize() {
   }
 }
 
-async function getClip(clipId) {
-  if (!process.env.SUPPORTS_LOCAL_API || backendPreference.value === 'invidious') {
-    try {
-      return await getClipInvidious(clipId)
-    } catch (err) {
-      console.error(err)
-
-      if (process.env.SUPPORTS_LOCAL_API && backendFallback.value) {
-        console.error(
-          'Error resolving clip URL.  Falling back to Local API'
-        )
-        return await getLocalClip(clipId)
-      }
-    }
-  } else {
-    try {
-      return await getLocalClip(clipId)
-    } catch (err) {
-      console.error(err)
-
-      if (backendFallback.value) {
-        console.error(
-          'Error resolving clip URL.  Falling back to Invidious API'
-        )
-        return await getClipInvidious(clipId)
-      }
-    }
-  }
-}
-
 onMounted(() => {
   previousWindowWidth = window.innerWidth
   if (window.innerWidth <= MOBILE_WIDTH_THRESHOLD) {
@@ -439,26 +379,22 @@ onMounted(() => {
 
   window.addEventListener('resize', handleWindowResize)
 
-  if (process.env.IS_ELECTRON) {
-    window.addEventListener('keydown', handleKeyboardShortcuts)
+  window.addEventListener('keydown', handleKeyboardShortcuts)
 
-    window.ftElectron.handleUpdateSearchInputText((searchQueryText) => {
-      if (searchQueryText) {
-        updateSearchInputText(searchQueryText)
-        getSearchSuggestionsDebounce(searchQueryText)
-      }
-    })
-  }
+  window.ftElectron.handleUpdateSearchInputText((searchQueryText) => {
+    if (searchQueryText) {
+      updateSearchInputText(searchQueryText)
+      getSearchSuggestionsDebounce(searchQueryText)
+    }
+  })
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleWindowResize)
 
-  if (process.env.IS_ELECTRON) {
-    window.removeEventListener('keydown', handleKeyboardShortcuts)
+  window.removeEventListener('keydown', handleKeyboardShortcuts)
 
-    window.ftElectron.handleUpdateSearchInputText(null)
-  }
+  window.ftElectron.handleUpdateSearchInputText(null)
 })
 </script>
 

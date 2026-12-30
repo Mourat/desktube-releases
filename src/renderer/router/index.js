@@ -11,7 +11,6 @@ import Subscriptions from '../views/Subscriptions/Subscriptions.vue'
 import SubscribedChannels from '../views/SubscribedChannels/SubscribedChannels.vue'
 import ProfileSettings from '../views/ProfileSettings/ProfileSettings.vue'
 import Trending from '../views/Trending/Trending.vue'
-import Popular from '../views/Popular/Popular.vue'
 import UserPlaylists from '../views/UserPlaylists/UserPlaylists.vue'
 import History from '../views/History/History.vue'
 import Settings from '../views/Settings/Settings.vue'
@@ -111,23 +110,13 @@ const router = createRouter({
       },
       component: SubscribedChannels
     },
-    ...(process.env.SUPPORTS_LOCAL_API
-      ? [{
-          path: '/trending',
-          name: 'trending',
-          meta: {
-            title: 'Trending'
-          },
-          component: Trending
-        }]
-      : []),
     {
-      path: '/popular',
-      name: 'popular',
+      path: '/trending',
+      name: 'trending',
       meta: {
-        title: 'Most Popular'
+        title: 'Trending'
       },
-      component: Popular
+      component: Trending
     },
     {
       path: '/userplaylists',
@@ -239,24 +228,22 @@ const router = createRouter({
   }
 })
 
-if (process.env.IS_ELECTRON) {
-  const { push } = router
+const { push } = router
 
-  // The settings must not take the place of a video. Not a guard: that would also catch the way back
-  router.push = (to) => {
-    const { path, href } = router.resolve(to)
-    if (!process.env.IS_ANDROID && /^\/(?:watch|shorts)\//.test(router.currentRoute.value.path) && /^\/(?:settings|about)\b/.test(path)) {
-      window.open(href)
-      return Promise.resolve()
-    }
-
-    return push(to)
+// The settings must not take the place of a video. Not a guard: that would also catch the way back
+router.push = (to) => {
+  const { path, href } = router.resolve(to)
+  if (!process.env.IS_ANDROID && /^\/(?:watch|shorts)\//.test(router.currentRoute.value.path) && /^\/(?:settings|about)\b/.test(path)) {
+    window.open(href)
+    return Promise.resolve()
   }
 
-  // Only the video a restored tab opens with starts paused, not one the user opens in it later
-  router.afterEach((to) => {
-    if (!to.path.startsWith('/watch/')) { window.ftElectron.takeStartPaused() }
-  })
+  return push(to)
 }
+
+// Only the video a restored tab opens with starts paused, not one the user opens in it later
+router.afterEach((to) => {
+  if (!to.path.startsWith('/watch/')) { window.ftElectron.takeStartPaused() }
+})
 
 export default router

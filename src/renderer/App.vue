@@ -85,17 +85,10 @@ import { openExternalLink, openInternalPath, showToast } from './helpers/utils'
 import { translateWindowTitle } from './helpers/strings'
 import { loadLocale } from './i18n/index'
 import { getLocalClip } from './helpers/api/local.js'
-import { getClipInvidious } from './helpers/api/invidious.js'
 
 const route = useRoute()
 const router = useRouter()
 const { locale, t } = useI18n()
-
-/** @type {import('vue').ComputedRef<'local' | 'invidious'>} */
-const backendPreference = computed(() => store.getters.getBackendPreference)
-
-/** @type {import('vue').ComputedRef<boolean>} */
-const backendFallback = computed(() => store.getters.getBackendFallback)
 
 /** @type {import('vue').ComputedRef<boolean>} */
 const isAnyPromptOpen = computed(() => store.getters.isAnyPromptOpen)
@@ -117,9 +110,6 @@ const showProgressBar = computed(() => store.getters.getShowProgressBar)
 
 const landingPage = computed(() => '/' + store.getters.getLandingPage)
 
-/** @type {import('vue').ComputedRef<string>} */
-const defaultInvidiousInstance = computed(() => store.getters.getDefaultInvidiousInstance)
-
 const dataReady = ref(false)
 
 onMounted(async () => {
@@ -128,30 +118,17 @@ onMounted(async () => {
 
   updateTheme()
 
-  await store.dispatch('fetchInvidiousInstancesFromFile')
-  if (defaultInvidiousInstance.value === '') {
-    await store.dispatch('setRandomCurrentInvidiousInstance')
-  }
-
-  store.dispatch('fetchInvidiousInstances').then(() => {
-    if (defaultInvidiousInstance.value === '') {
-      store.dispatch('setRandomCurrentInvidiousInstance')
-    }
-  })
-
   store.dispatch('grabAllProfiles', t('Profile.All Channels')).then(() => {
     store.dispatch('grabHistory')
     store.dispatch('grabAllPlaylists')
     store.dispatch('grabAllSubscriptions')
     store.dispatch('grabSearchHistoryEntries')
 
-    if (process.env.IS_ELECTRON) {
-      store.dispatch('setupListenersToSyncWindows')
-      document.addEventListener('click', handleClick)
-      document.addEventListener('auxclick', handleAuxClick)
-      enableOpenUrl()
-      store.dispatch('getExternalPlayerCmdArgumentsData')
-    }
+    store.dispatch('setupListenersToSyncWindows')
+    document.addEventListener('click', handleClick)
+    document.addEventListener('auxclick', handleAuxClick)
+    enableOpenUrl()
+    store.dispatch('getExternalPlayerCmdArgumentsData')
 
     dataReady.value = true
   })
@@ -317,7 +294,7 @@ async function handleYoutubeLink(href, { doCreateNewWindow = false } = {}) {
         timestamp = result.timestamp
         playlistId = result.playlistId
       } else if (result.urlType === 'clip') {
-        const clipResult = await getClip(result.clipId)
+        const clipResult = await getLocalClip(result.clipId)
         videoId = clipResult.videoId
         timestamp = clipResult.startTime
       }
@@ -475,9 +452,6 @@ watch(locale, (value) => {
 // regardless of the user's settings so we can already start start loading it now
 loadLocale('en-US')
 
-/** @type {import('vue').ComputedRef<string>} */
-const currentInvidiousInstanceUrl = computed(() => store.getters.getCurrentInvidiousInstanceUrl)
-
 /**
  * Transforms dragged in-app URLs into YouTube ones, so they they can be dragged into other applications.
  * Cancels the drag operation if the URL is FreeTube specific and cannot be transformed e.g. user playlist URLs
@@ -501,7 +475,7 @@ function handleDragStart(event) {
   const params = new URLSearchParams(query)
 
   let transformed = false
-  let transformedURL = new URL('https://www.youtube.com')
+  const transformedURL = new URL('https://www.youtube.com')
 
   switch (pathParts[0]) {
     case 'watch':
@@ -582,10 +556,6 @@ function handleDragStart(event) {
       transformedURL.pathname = '/about'
       transformed = true
       break
-    case 'popular':
-      transformedURL = new URL(`${currentInvidiousInstanceUrl.value}/feed/popular`)
-      transformed = true
-      break
   }
 
   if (transformed) {
@@ -609,36 +579,6 @@ function handleDragStart(event) {
     // Cancel the drag operation for FreeTube specific URLs that cannot be transformed such as user playlist URLs
     event.preventDefault()
     event.stopPropagation()
-  }
-}
-
-async function getClip(clipId) {
-  if (!process.env.SUPPORTS_LOCAL_API || backendPreference.value === 'invidious') {
-    try {
-      return await getClipInvidious(clipId)
-    } catch (err) {
-      console.error(err)
-
-      if (process.env.SUPPORTS_LOCAL_API && backendFallback.value) {
-        console.error(
-          'Error resolving clip URL.  Falling back to Local API'
-        )
-        return await getLocalClip(clipId)
-      }
-    }
-  } else {
-    try {
-      return await getLocalClip(clipId)
-    } catch (err) {
-      console.error(err)
-
-      if (backendFallback.value) {
-        console.error(
-          'Error resolving clip URL.  Falling back to Invidious API'
-        )
-        return await getClipInvidious(clipId)
-      }
-    }
   }
 }
 
