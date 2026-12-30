@@ -14,9 +14,9 @@ const MAX_CHECKS = 40
 const RETRY_PAUSE = 2000
 const VIDEO_EVENTS = ['play', 'playing', 'pause', 'waiting', 'seeking', 'ratechange', 'volumechange']
 
-/** The translations that Yandex is asked for, by video and voice. They go on when another video is opened @type {Map<string, Promise<boolean>>} */
+/** The translations that Yandex is asked for, by video, voice and languages. They go on when another video is opened @type {Map<string, Promise<boolean>>} */
 const orders = new Map()
-const orderKey = ({ videoId, isLive }) => `${videoId} ${isLive}`
+const orderKey = ({ videoId, isLive, from, to }) => [videoId, isLive, from, to].join(' ')
 
 /**
  * Yandex voice-over: a second player plays the translated voice along with the video, over its quieter own sound.
@@ -27,7 +27,7 @@ const orderKey = ({ videoId, isLive }) => `${videoId} ${isLive}`
 export function useVoiceOver(getVideo, getTitle, getSabrData) {
   /**
    * `silent`: Yandex did not answer or refused the address of the person, `refusal` has the step and its answer
-   * @type {{status: 'off' | 'loading' | 'waiting' | 'playing' | 'unavailable' | 'failed' | 'silent', isLive: boolean, needsAccount: boolean, isAccountRefused: boolean, awaitsLive: boolean, refusal: string}}
+   * @type {{status: 'off' | 'loading' | 'waiting' | 'playing' | 'same' | 'unavailable' | 'failed' | 'silent', isLive: boolean, needsAccount: boolean, isAccountRefused: boolean, awaitsLive: boolean, refusal: string}}
    */
   const state = reactive({ status: 'off', isLive: false, needsAccount: false, isAccountRefused: false, awaitsLive: false, refusal: '' })
 
@@ -42,26 +42,25 @@ export function useVoiceOver(getVideo, getTitle, getSabrData) {
   let run = 0
 
   /**
-   * @param {string} videoId
-   * @param {number} duration
+   * @param {{videoId: string, duration: number, from: string, to: string}} video `from` is empty when Yandex has to find out the language
    * @param {'off' | 'yandex' | 'live'} mode
    */
-  function start(videoId, duration, mode) {
+  function start(video, mode) {
     stop()
 
     if (mode === 'off') { return }
-    if (!(duration > 0 && duration <= MAX_DURATION)) {
+    if (!(video.duration > 0 && video.duration <= MAX_DURATION)) {
       state.status = 'unavailable'
       return
     }
 
     state.status = 'loading'
-    request(run, { videoId, duration, isLive: mode === 'live' })
+    request(run, { ...video, isLive: mode === 'live' })
   }
 
   /**
    * Asks Yandex for a translation that nobody has yet
-   * @param {{videoId: string, duration: number, isLive: boolean}} video
+   * @param {{videoId: string, duration: number, isLive: boolean, from: string, to: string}} video
    * @param {import('../../views/Watch/Watch').SabrData} sabrData
    */
   function order(video, sabrData) {
@@ -78,7 +77,7 @@ export function useVoiceOver(getVideo, getTitle, getSabrData) {
     return result
   }
 
-  /** @param {{videoId: string, duration: number, isLive: boolean, title: string, audio?: Uint8Array}} order */
+  /** @param {{videoId: string, duration: number, isLive: boolean, from: string, to: string, title: string, audio?: Uint8Array}} order */
   function waitForYandex({ title, ...order }) {
     const { t } = i18n.global
     return window.ftElectron.orderTranslation({
@@ -89,7 +88,7 @@ export function useVoiceOver(getVideo, getTitle, getSabrData) {
 
   /**
    * @param {number} currentRun
-   * @param {{videoId: string, duration: number, isLive: boolean}} video
+   * @param {{videoId: string, duration: number, isLive: boolean, from: string, to: string}} video
    * @param {Promise<boolean>} result
    */
   async function follow(currentRun, video, result) {
@@ -101,14 +100,13 @@ export function useVoiceOver(getVideo, getTitle, getSabrData) {
 
   /**
    * @param {number} currentRun
-   * @param {{videoId: string, duration: number, isLive: boolean}} video
+   * @param {{videoId: string, duration: number, isLive: boolean, from: string, to: string}} video
    * @param {{checks?: number, mayOrder?: boolean, isRetry?: boolean}} [options] one order for each choice of a voice
    */
   async function request(currentRun, video, { checks = 0, mayOrder = true, isRetry = false } = {}) {
-    const { videoId, duration, isLive } = video
     let translation
     try {
-      translation = await window.ftElectron.translateVideo(videoId, duration, isLive)
+      translation = await window.ftElectron.translateVideo(video)
     } catch (error) {
       console.error('No voice-over', error)
       if (currentRun !== run) { return }
@@ -126,14 +124,18 @@ export function useVoiceOver(getVideo, getTitle, getSabrData) {
 
     state.needsAccount = translation.needsAccount
     state.isAccountRefused = translation.isAccountRefused ?? false
-    if (translation.url && translation.language !== 'ru') {
+    if (translation.language === video.to) {
+      state.status = 'same'
+      return
+    }
+    if (translation.url) {
       play(translation.url)
       state.isLive = translation.isLive
     }
 
     const sabrData = translation.canOrder && mayOrder ? getSabrData() : null
     const known = orders.get(orderKey(video))
-    state.awaitsLive = isLive && !!(known || sabrData || translation.isLater)
+    state.awaitsLive = video.isLive && !!(known || sabrData || translation.isLater)
     if (known || sabrData) {
       follow(currentRun, video, known ?? order(video, sabrData))
     } else if (!voice && translation.isLater) {

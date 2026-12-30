@@ -1257,10 +1257,14 @@ App:
   Voice-over: Voice-over
   Country of the connection: Country where YouTube sees your connection
   Yandex voice-over: "Yandex voice-over"
-  Russian: Russian
   Original sound: Original sound
   Yandex translation: Yandex translation
   Yandex live voices: Yandex live voices
+  Yandex live voices only: "Yandex live voices (only Russian)"
+  Voice-over from: "Video language"
+  Voice-over to: "Translate into"
+  Voice-over detect: "Auto"
+  Voice-over same language: "The video is already in this language"
   Original volume: Original volume
   Voice volume: Voice volume
   Voice-over loading: 'Yandex: asking for a translation…'
