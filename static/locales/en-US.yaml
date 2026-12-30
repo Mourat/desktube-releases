@@ -1222,6 +1222,7 @@ KeyboardShortcutPrompt:
 
 # Texts of our own
 App:
+  Slow connection: "Slow connection: {quality}p for now. The quality comes back with the speed"
   Full quality failed: "The full quality did not load (error {code}), so the video plays in 360p"
   YouTube gives 360p: "YouTube gives this video only in 360p now"
   Voice-over account refused: "Yandex: ordinary voice. The live voices need an account, and Yandex did not accept yours. Sign out and sign in again."

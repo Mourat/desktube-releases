@@ -1137,6 +1137,7 @@ SponsorBlock Enabled on Channel: SponsorBlock включён для канала
 
 # Texts of our own
 App:
+  Slow connection: "Медленная связь: пока {quality}p. Качество вернётся, когда связь станет лучше"
   Full quality failed: "Полное качество не загрузилось (ошибка {code}), поэтому видео идёт в 360p"
   YouTube gives 360p: "YouTube сейчас отдаёт это видео только в 360p"
   Voice-over account refused: "Яндекс: обычный перевод. Для живых голосов нужен вход, а ваш аккаунт Яндекс не принял. Выйдите из него и войдите снова."

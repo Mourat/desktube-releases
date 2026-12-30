@@ -16,6 +16,7 @@ import {
 import shaka from 'shaka-player'
 
 import { deepCopy } from '../utils'
+import { speedMeter } from './adapt-quality'
 
 const AbortableOperation = shaka.util.AbortableOperation
 const ShakaError = shaka.util.Error
@@ -332,6 +333,7 @@ async function doRequest(
   /** @type {Uint8Array[]} */
   const responseDataChunks = []
   let segmentComplete = false
+  let isMeasured = false
   let shouldRetry = false
   let shouldRetryDueToNextRequestPolicy = false
 
@@ -536,6 +538,8 @@ async function doRequest(
 
     const sabrURL = new URL(currentState.sabrStreamState.sabrUrl)
     sabrURL.searchParams.set('rn', String(currentState.sabrStreamState.requestNumber++))
+    speedMeter.start()
+    isMeasured = true
     response = await fetch(sabrURL.toString(), currentState.requestInit)
 
     operationInputs.headersReceived({})
@@ -544,6 +548,7 @@ async function doRequest(
     let readObj = await reader.read()
 
     while (!readObj.done && !currentState.abortStatus.finished) {
+      speedMeter.received(readObj.value.length)
       await umpReader.feed(readObj.value)
 
       if (!currentState.abortStatus.finished) {
@@ -558,6 +563,8 @@ async function doRequest(
     } else if (!currentState.abortStatus.finished) {
       throw createRecoverableNetworkError(ShakaError.Code.HTTP_ERROR, operationInputs.uri, error, operationInputs.requestType)
     }
+  } finally {
+    if (isMeasured) { speedMeter.stop() }
   }
 
   if (currentState.abortStatus.cancelled) {
