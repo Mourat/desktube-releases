@@ -161,7 +161,7 @@ import { AutoplayToggle } from './player-components/AutoplayToggle.js'
 import { SkipButton } from './player-components/SkipButton.js'
 
 import { adaptQuality, LITTLE, speedMeter } from '../../helpers/player/adapt-quality.js'
-import { isConnectionLost, PATIENCE, secondsToRetry } from '../../helpers/player/connection-loss'
+import { isConnectionLost, isNetworkThere, PATIENCE, secondsToRetry } from '../../helpers/player/connection-loss'
 import { loudnessGain, releaseSound, setGain } from '../../helpers/player/sound.js'
 import { KeyboardShortcuts } from '../../../constants.js'
 import {
@@ -2768,10 +2768,12 @@ function waitForConnection(error) {
   const failingFor = Date.now() - failingSince
   if (failingFor > PATIENCE && isConnectionLost(error)) {
     // With no network at all a new session cannot help. Else the server of the video is the one that is gone
-    fetch('https://www.youtube.com/generate_204', { mode: 'no-cors', cache: 'no-store' }).then(
-      () => { if (player) { handleError(error, 'the server of the video is gone') } },
-      () => { failingSince = Date.now(); player?.retryStreaming() }
-    )
+    isNetworkThere().then((isThere) => {
+      if (!player) { return }
+      if (isThere) { handleError(error, 'the server of the video is gone'); return }
+      failingSince = Date.now()
+      player.retryStreaming()
+    })
     return true
   }
 

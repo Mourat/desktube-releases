@@ -13,6 +13,20 @@ const reasonOf = ({ data }) => String(data[1]?.message ?? data[1])
 export const isConnectionLost = (error) => error.category === NETWORK && error.code === HTTP_ERROR &&
   !/^(Invalid PO token|SABR Error|Empty response|Incomplete segment)/.test(reasonOf(error))
 
+/** Whether YouTube answers at all. The answer is empty */
+export const isNetworkThere = () => fetch('https://www.youtube.com/generate_204', { mode: 'no-cors', cache: 'no-store' }).then(() => true, () => false)
+
+/**
+ * @param {number} seconds before the first question, the next ones come each 5 seconds
+ * @param {() => boolean} isOver nobody waits any more
+ */
+export async function networkIsBack(seconds, isOver) {
+  do {
+    await new Promise(resolve => setTimeout(resolve, seconds * 1000))
+    seconds = 5
+  } while (!isOver() && !await isNetworkThere())
+}
+
 /**
  * shaka gives up a video, unlike a live stream, at the first piece that fails twice within about
  * a second. A short break of the connection, as when a VPN connects again, must not end the full quality.

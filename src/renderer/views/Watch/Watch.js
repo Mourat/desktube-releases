@@ -38,7 +38,7 @@ import {
 import { subscribersOf } from '../../helpers/api/owner'
 import { preloadShort, takePreloadedShort } from '../../helpers/api/shorts'
 import { takePreparedVideo } from '../../helpers/prepare-video'
-import { noteFailure } from '../../helpers/player/connection-loss'
+import { isConnectionLost, networkIsBack, noteFailure } from '../../helpers/player/connection-loss'
 import { getSabrData, getSabrFormats, hasSabr } from '../../helpers/player/sabr-start'
 import { sortCaptions } from '../../helpers/player/utils'
 import { MANIFEST_TYPE_SABR } from '../../helpers/player/SabrManifestParser'
@@ -122,9 +122,11 @@ export default defineComponent({
       upcomingTimeLeft: null,
       /** @type {'dash' | 'audio' | 'legacy'} */
       activeFormat: 'legacy',
-      /** The video that was opened once more after a failure */
-      reopenedId: '',
-      reopenedAt: 0,
+      /**
+       * When this video was opened once more after a failure
+       * @type {{ id: string, at: number }[]}
+       */
+      reopenings: [],
       thumbnail: '',
       videoId: '',
       videoTitle: '',
@@ -404,6 +406,10 @@ export default defineComponent({
   },
   mounted: function () {
     this.onMountedDependOnLocalStateLoading()
+  },
+  unmounted: function () {
+    // Nothing that still waits may open a video now
+    this.loadRun++
   },
   methods: {
     async reloadView() {
@@ -1511,7 +1517,7 @@ export default defineComponent({
       const { Code } = shaka.util.Error
 
       if (error.code === Code.HTTP_ERROR) {
-        if (error.data[1]?.message === 'Failed to fetch' && !navigator.onLine) {
+        if (this.isLive && error.data[1]?.message === 'Failed to fetch' && !navigator.onLine) {
           // Internet connection was lost, do nothing on our side as
           // shaka-player will keep trying until the internet connection returns and resume playback automatically when it does
           return
@@ -1563,12 +1569,16 @@ export default defineComponent({
     },
 
     /**
-     * A new session with YouTube, at the same place of the video. Not more than one in 5 minutes
+     * A new session with YouTube, at the same place of the video. Not more than one in 5 minutes, or three when
+     * nothing answered: 360p would not come either then
      * @param {import('shaka-player/dist/shaka-player.ui').default.util.Error} [error]
      * @returns {boolean} whether the video is opened again
      */
     reopenAfterFailure(error) {
-      const again = this.reopenedId !== this.videoId || Date.now() - this.reopenedAt > 300_000
+      const isLost = !!error && isConnectionLost(error)
+      this.reopenings = this.reopenings.filter(({ id, at }) => id === this.videoId && Date.now() - at < 300_000)
+      const tried = this.reopenings.length
+      const again = tried < (isLost ? 3 : 1)
       noteFailure({
         video: this.videoId,
         time: Math.round(this.getTimestamp()),
@@ -1577,11 +1587,18 @@ export default defineComponent({
         then: again ? 'reopened' : 'gave up'
       })
       if (again) {
-        this.reopenedId = this.videoId
-        this.reopenedAt = Date.now()
-        this.reopen()
+        this.reopenings.push({ id: this.videoId, at: Date.now() })
+        if (isLost) { this.reopenWhenConnected([0, 5, 20][tried]) } else { this.reopen() }
       }
       return again
+    },
+
+    /** @param {number} seconds to wait at least */
+    async reopenWhenConnected(seconds) {
+      const run = this.loadRun
+      showToast(this.t('App.No connection'))
+      await networkIsBack(seconds, () => run !== this.loadRun)
+      if (run === this.loadRun) { this.reopen() }
     },
 
     /** @param {import('shaka-player/dist/shaka-player.ui').default.util.Error} [error] */

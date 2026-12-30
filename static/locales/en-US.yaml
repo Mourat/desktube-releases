@@ -1222,6 +1222,7 @@ KeyboardShortcutPrompt:
 
 # Texts of our own
 App:
+  No connection: "No connection. The video goes on by itself when it is back"
   Slow connection: "Slow connection: {quality}p for now. The quality comes back with the speed"
   Full quality failed: "The full quality did not load (error {code}), so the video plays in 360p"
   YouTube gives 360p: "YouTube gives this video only in 360p now"
