@@ -34,8 +34,9 @@
       </p>
       <VoiceOverSettings
         v-model="mode"
-        v-model:from="from"
+        :from="from"
         :to="to"
+        @update:from="setSpoken"
         @update:to="setLanguage"
       />
     </div>
@@ -52,7 +53,7 @@ import store from '../../store/index'
 import VoiceOverSettings from '../VoiceOverSettings/VoiceOverSettings.vue'
 
 import { useVoiceOver } from '../../helpers/player/voice-over'
-import { getLanguageName, getVoiceLanguage, LIVE_VOICE } from '../../helpers/player/voice-languages'
+import { getLanguageName, getOtherVoice, getVoiceLanguage, LIVE_VOICE } from '../../helpers/player/voice-languages'
 import { usePopup } from '../../helpers/popup'
 
 const props = defineProps({
@@ -102,6 +103,15 @@ const mode = ref('off')
 const from = ref('')
 /** Of the voice */
 const to = ref('')
+
+/** @param {string} language */
+function setSpoken(language) {
+  from.value = language
+  if (to.value !== language) { return }
+  // Only for this video: the next ones are translated into the usual language again
+  to.value = getOtherVoice(language)
+  if (mode.value === 'live' && to.value !== LIVE_VOICE) { mode.value = 'yandex' }
+}
 
 /** The next videos get this language too @param {string} language */
 function setLanguage(language) {
