@@ -1383,7 +1383,8 @@ export default defineComponent({
         } catch (error) {
           console.error('No number of comments', error)
         }
-      }, 1500)
+      // A request of its own, so not for a short that is only passed by
+      }, this.isShort ? 5000 : 1500)
     },
 
     /** @param {1 | -1} step */
