@@ -788,18 +788,22 @@
   box-sizing: border-box;
   color: #fff;
   display: grid;
-  gap: 32px;
+  gap: 56px;
   grid-template-columns: minmax(0, 1fr);
   inset-block: 56px calc(var(--music-bar) + var(--music-nav));
   inset-inline: 0;
   overflow: hidden;
-  padding: 32px;
+  padding-block: 32px;
+  padding-inline: 56px;
   position: fixed;
   z-index: 5;
 }
 
 .musicFull.hasQueue {
-  grid-template-columns: minmax(0, 1fr) clamp(320px, 32vi, 480px);
+  --queue: clamp(320px, 32vi, 480px);
+
+  grid-template-columns: minmax(0, 1fr) var(--queue);
+  padding-inline: 32px;
 }
 
 .musicFull .light {
@@ -937,6 +941,23 @@
   color: #0f0f0f;
 }
 
+/* In the gap before the queue, or at the edge when the queue is hidden */
+.queueButton {
+  inset-block-start: 50%;
+  inset-inline-end: 8px;
+  position: absolute;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.queueButton:dir(rtl) {
+  transform: translateY(-50%) scaleX(-1);
+}
+
+.musicFull.hasQueue .queueButton {
+  inset-inline-end: calc(var(--queue) + 40px);
+}
+
 .musicFull:not(.hasQueue) .queue {
   display: none;
 }
@@ -983,7 +1004,8 @@
   grid-column: 1 / -1;
 }
 
-.musicFull.isWhole.hasVideo .queue {
+.musicFull.isWhole.hasVideo .queue,
+.musicFull.isWhole.hasVideo .queueButton {
   display: none;
 }
 
@@ -1038,15 +1060,20 @@
 @media only screen and (width <= 1000px) {
   .musicFull.hasQueue {
     grid-template-columns: minmax(0, 1fr);
+    padding-inline: 56px;
   }
 
   .musicFull.hasQueue .queue {
     background-color: #212121;
     border-radius: 12px;
     inset-block: 16px 176px;
-    inset-inline: 16px;
+    inset-inline: 56px 16px;
     padding: 16px;
     position: absolute;
+  }
+
+  .musicFull.hasQueue .queueButton {
+    inset-inline: 8px auto;
   }
 
   .barTime,
@@ -1070,7 +1097,7 @@
   }
 
   .musicFull {
-    padding: 16px;
+    padding-block: 16px;
   }
 
   .musicBar {

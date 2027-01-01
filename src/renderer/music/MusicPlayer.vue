@@ -82,7 +82,21 @@
             </div>
           </div>
         </div>
-        <aside class="queue">
+        <button
+          class="toolButton queueButton"
+          type="button"
+          aria-controls="musicQueue"
+          :aria-expanded="isQueueOpen"
+          :aria-label="queueLabel"
+          :title="queueLabel"
+          @click="isQueueOpen = !isQueueOpen"
+        >
+          <FontAwesomeIcon :icon="['fas', isQueueOpen ? 'angle-right' : 'angle-left']" />
+        </button>
+        <aside
+          id="musicQueue"
+          class="queue"
+        >
           <h3>{{ t('App.Up next') }}</h3>
           <p
             v-if="music.title"
@@ -300,6 +314,7 @@ watch([volume, isMuted], ([value, muted]) => {
 const wideWindow = matchMedia('(width > 1000px)')
 const isQueueOpen = ref(wideWindow.matches)
 wideWindow.onchange = ({ matches }) => { isQueueOpen.value = matches }
+const queueLabel = computed(() => isQueueOpen.value ? t('App.Hide songs') : t('App.Show songs'))
 const queue = useTemplateRef('queue')
 const openLabel = computed(() => music.isOpen ? t('App.Close player') : t('App.Open player'))
 
@@ -321,7 +336,6 @@ const tools = computed(() => [
   { key: 'save', label: t('App.Add to playlist'), icon: 'yt-bookmark', act: () => { songToAdd.value = song.value } },
   song.value.artistId && { key: 'artistPage', label: t('App.Go to artist'), icon: 'yt-person-circle', act: () => openPage(song.value.artistId) },
   song.value.albumId && { key: 'albumPage', label: t('App.Go to album'), icon: 'music', act: () => openPage(song.value.albumId) },
-  { key: 'queueButton', label: t('App.Up next'), icon: 'list', isOn: isQueueOpen.value, act: () => { isQueueOpen.value = !isQueueOpen.value } },
   { key: 'whole', label: t('App.Whole screen'), icon: 'expand', isOn: isWhole.value, act: toggleWhole }
 ].filter(Boolean))
 
