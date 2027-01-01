@@ -1023,7 +1023,12 @@ function runApp() {
               windowStartupUrl: details.url
             })
           } else {
-            openTab(tabsOfPage(page), { url: details.url, background: details.disposition === 'background-tab' })
+            const isFromMusic = new URL(page.getURL()).hash.startsWith('#/music') && !url.hash.startsWith('#/music')
+            if (isFromMusic && details.disposition === 'foreground-tab') {
+              tabsOfPage(page).openFromMusic(details.url)
+            } else {
+              openTab(tabsOfPage(page), { url: details.url, background: details.disposition === 'background-tab' })
+            }
           }
         } else if (
           url.protocol === 'http:' || url.protocol === 'https:' ||

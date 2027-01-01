@@ -33,11 +33,14 @@ const ALLOWED_ENDPOINTS = [
   'browse',
   'like/like', 'like/removelike', 'like/dislike',
   'subscription/subscribe', 'subscription/unsubscribe',
-  'playlist/get_add_to_playlist', 'browse/edit_playlist',
+  'playlist/get_add_to_playlist', 'playlist/create', 'browse/edit_playlist',
   'comment/create_comment', 'comment/create_comment_reply', 'comment/perform_comment_action',
   'reel/reel_watch_sequence', 'reel/reel_item_watch', 'feedback',
   'next'
 ]
+/** For new playlists: YouTube refuses them from the TV app, and the site takes no token of a TV sign-in */
+const EMBEDDED_CLIENT = { clientName: 'TVHTML5_SIMPLY_EMBEDDED_PLAYER', clientVersion: '2.0', hl: 'en' }
+const EMBEDDED_HEADERS = { 'X-Youtube-Client-Name': '85', 'X-Youtube-Client-Version': EMBEDDED_CLIENT.clientVersion }
 /** Endpoints that also answer without an account */
 const PUBLIC_ENDPOINTS = ['browse', 'next']
 
@@ -301,10 +304,11 @@ export async function accountRequest(endpoint, body) {
   const headers = await authorization()
   if (!headers.Authorization && !PUBLIC_ENDPOINTS.includes(endpoint)) { throw new Error('Not signed in') }
 
+  const isEmbedded = endpoint === 'playlist/create'
   const { ok, status, data } = await post(`${YOUTUBE}/youtubei/v1/${endpoint}?prettyPrint=false`, {
     ...body,
-    context: { client: { ...CLIENT, gl: app.getLocaleCountryCode() || 'US' } }
-  }, headers)
+    context: { client: { ...isEmbedded ? EMBEDDED_CLIENT : CLIENT, gl: app.getLocaleCountryCode() || 'US' } }
+  }, { ...headers, ...isEmbedded && EMBEDDED_HEADERS })
   if (!ok) { throw new Error(`${endpoint} answered ${status}: ${data.error?.message ?? ''}`) }
 
   const newCountry = readCountry(data.responseContext?.visitorData)

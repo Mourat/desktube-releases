@@ -17,6 +17,7 @@ import { register as registerSwiper } from 'swiper/element'
 import {
   faAngleDown,
   faAngleLeft,
+  faAngleRight,
   faAngleUp,
   faArrowDown,
   faArrowDownShortWide,
@@ -85,6 +86,7 @@ import {
   faNetworkWired,
   faPalette,
   faPhotoFilm,
+  faPause,
   faPlay,
   faPlus,
   faPodcast,
@@ -145,6 +147,7 @@ library.add(
   // solid icons
   faAngleDown,
   faAngleLeft,
+  faAngleRight,
   faAngleUp,
   faArrowDown,
   faArrowDownShortWide,
@@ -213,6 +216,7 @@ library.add(
   faNetworkWired,
   faPalette,
   faPhotoFilm,
+  faPause,
   faPlay,
   faPlus,
   faPodcast,

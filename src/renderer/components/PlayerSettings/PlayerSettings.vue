@@ -61,6 +61,13 @@
           @change="updateAutoplayShorts"
         />
         <FtToggleSwitch
+          :label="t('App.Clip autoplay')"
+          :compact="true"
+          :default-value="clipAutoplay"
+          :tooltip="t('App.Clip autoplay hint')"
+          @change="updateClipAutoplay"
+        />
+        <FtToggleSwitch
           :label="t('App.Auto like')"
           :compact="true"
           :default-value="autoLike"
@@ -352,6 +359,14 @@ const autoplayPlaylists = computed(() => store.getters.getAutoplayPlaylists)
  */
 function updateAutoplayPlaylists(value) {
   store.dispatch('updateAutoplayPlaylists', value)
+}
+
+/** @type {import('vue').ComputedRef<boolean>} */
+const clipAutoplay = computed(() => store.getters.getClipAutoplay)
+
+/** @param {boolean} value */
+function updateClipAutoplay(value) {
+  store.dispatch('updateClipAutoplay', value)
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */

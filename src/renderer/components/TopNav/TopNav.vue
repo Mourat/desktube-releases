@@ -27,7 +27,7 @@
       >
         <FtInput
           ref="searchInput"
-          :placeholder="t('App.Search')"
+          :placeholder="isMusic ? t('App.Search music') : t('App.Search')"
           class="searchInput"
           is-search
           :action-button-label="t('Search Bar.Search')"
@@ -50,6 +50,7 @@
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 
 import FtInput from '../FtInput/FtInput.vue'
 import AccountMenu from '../AccountMenu/AccountMenu.vue'
@@ -62,6 +63,8 @@ import { debounce, openInternalPath } from '../../helpers/utils'
 import { clearLocalSearchSuggestionsSession, getLocalClip, getLocalSearchSuggestions } from '../../helpers/api/local'
 
 const { t } = useI18n()
+const route = useRoute()
+const isMusic = computed(() => route.path.startsWith('/music'))
 
 const showSearchContainer = ref(true)
 /** @type {import('vue').ShallowRef<string[]>} */
@@ -258,6 +261,11 @@ function goToSearch(queryText, { event }) {
 
       case 'invalid_url':
       default: {
+        if (isMusic.value) {
+          openInternalPath({ path: `/music/search/${encodeURIComponent(queryText)}` })
+          break
+        }
+
         openInternalPath({
           path: `/search/${encodeURIComponent(queryText)}`,
           query: {

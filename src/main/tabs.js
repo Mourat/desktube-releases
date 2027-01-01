@@ -124,9 +124,13 @@ export function allPageContents() {
  * @param {import('electron').WebContents} webContents
  * @param {'play' | 'pause'} action
  */
-function runOnVideo(webContents, action) {
+function runOnMedia(webContents, action) {
   // The page may be closing or loading another one
-  webContents.executeJavaScript(`document.querySelector('video')?.${action}()`).catch(() => {})
+  webContents.executeJavaScript(action === 'play'
+    ? "document.querySelector('video')?.play()"
+    // A song that still loads has no sound to pause, the event tells src/renderer/music/player.js
+    : "document.querySelectorAll('video, audio').forEach(media => media.pause()); dispatchEvent(new Event('other-sound'))"
+  ).catch(() => {})
 }
 
 /**
@@ -137,6 +141,16 @@ export function tabsOfPage(webContents) {
   return [...tabWindows.values()].find(({ tabs }) => tabs.some(tab => tab.view?.webContents === webContents))
 }
 
+/** @param {string} url */
+const isMusic = (url) => /^#\/music(?:[/?]|$)/.test(new URL(url).hash)
+
+/** See src/renderer/music/clip.js @param {Tab | null} tab @param {boolean} isShown */
+function tellShown(tab, isShown) {
+  if (tab?.view && isMusic(tab.url)) {
+    tab.view.webContents.executeJavaScript(`dispatchEvent(new CustomEvent('tab-shown', { detail: ${isShown} }))`).catch(() => {})
+  }
+}
+
 /** The window is a strip of tabs with the page of the active tab under it, like in a browser. */
 export class TabWindow {
   /** @type {Tab[]} */
@@ -145,6 +159,8 @@ export class TabWindow {
   activeTab = null
   /** @type {{hash: string, title: string}[]} */
   #closedTabs = []
+  /** The last one that was not the music @type {Tab | null} */
+  #pageTab = null
   #fullScreenPage = false
 
   /**
@@ -167,6 +183,8 @@ export class TabWindow {
     window.on('resize', () => this.#layout())
     window.on('enter-full-screen', () => this.#layout())
     window.on('leave-full-screen', () => this.#layout())
+    window.on('minimize', () => tellShown(this.activeTab, false))
+    window.on('restore', () => tellShown(this.activeTab, true))
     window.on('focus', () => this.activeTab?.view?.webContents.focus())
 
     window.once('close', () => {
@@ -216,6 +234,9 @@ export class TabWindow {
    * @param {number} [options.index]
    */
   open({ url = this.homeUrl, title = '', background = false, restored = false, index } = {}) {
+    // The music has one tab in the whole app
+    if (isMusic(url) && TabWindow.#showMusic(url)) { return null }
+
     /** @type {Tab} */
     const tab = { id: nextTabId++, url, title, restored, view: null, shown: false, playWhenShown: false }
 
@@ -233,9 +254,50 @@ export class TabWindow {
     return tab
   }
 
+  /**
+   * @param {string} url the address of the whole section only leads to the tab, as it is
+   * @returns {boolean} false: no window has it
+   */
+  static #showMusic(url) {
+    for (const tabWindow of tabWindows.values()) {
+      const tab = tabWindow.tabs.find(tab => isMusic(tab.url))
+      if (!tab) { continue }
+
+      if (new URL(url).hash !== '#/music') { tabWindow.#go(tab, url) }
+      if (!tabWindow.window.isFocused()) { tabWindow.window.show() }
+      tabWindow.activate(tab)
+      return true
+    }
+    return false
+  }
+
+  /**
+   * From the music the user comes back to the page where they were, unless a video is open there
+   * @param {string} url
+   */
+  openFromMusic(url) {
+    const tab = this.tabs.includes(this.#pageTab) && !/^#\/(?:watch|shorts)\//.test(new URL(this.#pageTab.url).hash) ? this.#pageTab : null
+    if (!tab) { return this.open({ url }) }
+
+    this.#go(tab, url)
+    this.activate(tab)
+    return tab
+  }
+
+  /** @param {Tab} tab @param {string} url */
+  #go(tab, url) {
+    if (tab.view) {
+      tab.view.webContents.executeJavaScript(`location.hash = ${JSON.stringify(new URL(url).hash)}`).catch(() => {})
+    } else {
+      tab.url = url
+    }
+  }
+
   /** @param {Tab | undefined} tab */
   activate(tab) {
     if (!tab) { return }
+
+    if (!isMusic(tab.url)) { this.#pageTab = tab }
 
     if (!tab.view) { this.#createView(tab) }
 
@@ -244,13 +306,17 @@ export class TabWindow {
     const previous = this.activeTab
     this.activeTab = tab
     this.#layout()
-    if (previous?.view && previous !== tab) { previous.view.setVisible(false) }
+    if (previous?.view && previous !== tab) {
+      previous.view.setVisible(false)
+      tellShown(previous, false)
+    }
     tab.view.setVisible(true)
+    tellShown(tab, true)
     tab.view.webContents.focus()
     if (!tab.shown) {
       tab.shown = true
       tab.view.webContents.setAudioMuted(false)
-      if (tab.playWhenShown) { runOnVideo(tab.view.webContents, 'play') }
+      if (tab.playWhenShown) { runOnMedia(tab.view.webContents, 'play') }
     }
     this.#changed()
   }
@@ -374,21 +440,21 @@ export class TabWindow {
   }
 
   /**
-   * Only one video plays at a time. A tab opened in the background waits until it is shown.
+   * Only one video or song plays at a time. A tab opened in the background waits until it is shown.
    * @param {Tab} tab
    */
   async #onVideoStarted(tab) {
     const { webContents } = tab.view
     if (tab.shown) {
-      // A preview without sound disturbs nobody
+      // A preview without sound disturbs nobody. The video of a song comes with its `audio`
       const isSilent = await webContents.executeJavaScript(
-        "[...document.querySelectorAll('video')].every(video => video.paused || (video.muted && video.matches('.videoPreview')))"
+        "[...document.querySelectorAll('video, audio')].every(media => media.paused || (media.muted && media.matches('.videoPreview, .songVideo')))"
       ).catch(() => true)
       if (isSilent) { return }
-      allPageContents().filter(page => page !== webContents).forEach(page => runOnVideo(page, 'pause'))
+      allPageContents().filter(page => page !== webContents).forEach(page => runOnMedia(page, 'pause'))
     } else {
       tab.playWhenShown = true
-      runOnVideo(webContents, 'pause')
+      runOnMedia(webContents, 'pause')
     }
   }
 

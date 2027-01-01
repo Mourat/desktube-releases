@@ -132,6 +132,10 @@ export const youtubeIcons = PATHS.map(([iconName, path]) => ({
 // "sort" and "block" of Google's Material Symbols: the icon font above does not have them
 youtubeIcons.push({
   prefix: 'fas',
+  iconName: 'yt-play-filled',
+  icon: [512, 512, [], '', 'M107 99Q107 81 123 71Q139 61 155 71L427 231L469 256L427 281L155 441Q139 451 123 441Q107 431 107 413Z']
+}, {
+  prefix: 'fas',
   iconName: 'yt-sort',
   icon: [960, 960, [], '', 'M160 720q-17 0-28.5-11.5T120 680q0-17 11.5-28.5T160 640h160q17 0 28.5 11.5T360 680q0 17-11.5 28.5T320 720H160Zm0-200q-17 0-28.5-11.5T120 480q0-17 11.5-28.5T160 440h400q17 0 28.5 11.5T600 480q0 17-11.5 28.5T560 520H160Zm0-200q-17 0-28.5-11.5T120 280q0-17 11.5-28.5T160 240h640q17 0 28.5 11.5T840 280q0 17-11.5 28.5T800 320H160Z']
 }, {

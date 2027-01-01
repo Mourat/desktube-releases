@@ -1,0 +1,1097 @@
+/* Of the song that a search has found, see page.js. So pale that the texts stay readable on it in both themes */
+@property --search-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+.app:has(.musicPage) {
+  background-image: linear-gradient(var(--search-tint), transparent 540px);
+}
+
+.app:has(.musicPage) .topNav {
+  background-image: linear-gradient(var(--search-tint), var(--search-tint));
+}
+
+/* Nothing scrolls under the column of icons. In a narrow window it is a bar over the page */
+@media only screen and (width > 680px) {
+  .app:has(.musicPage) .sideNav > * {
+    background-color: transparent;
+  }
+}
+
+/* stylelint-disable no-descending-specificity */
+
+:root {
+  transition: --search-tint 0.6s ease;
+
+  --music-bar: 72px;
+
+  /* calc() needs the unit */
+  /* stylelint-disable-next-line length-zero-no-unit */
+  --music-nav: 0px;
+}
+
+/* The side menu is at the bottom then */
+@media only screen and (width <= 680px) {
+  :root {
+    --music-nav: 56px;
+  }
+}
+
+.app.hasMusicBar > .routerView {
+  padding-block-end: calc(var(--music-bar) + var(--music-nav));
+}
+
+.app.hasMusicBar .toast-holder {
+  inset-block-end: calc(var(--music-bar) + var(--music-nav) + 16px);
+}
+
+/* #region Lists */
+
+.musicPage {
+  box-sizing: border-box;
+  margin-inline: auto;
+  max-inline-size: 1500px;
+  padding-block: 16px 32px;
+  padding-inline: 24px;
+}
+
+.musicChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-end: 24px;
+}
+
+.musicShelf {
+  margin-block-end: 40px;
+}
+
+.shelfHead {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  margin-block-end: 16px;
+  min-block-size: 36px;
+}
+
+.shelfHead h2 {
+  flex: 1;
+  font-size: 22px;
+  line-height: 28px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.shelfMore {
+  block-size: 32px;
+  color: inherit;
+}
+
+.shelfArrow {
+  background: none;
+  block-size: 36px;
+  border: 1px solid var(--outline-color);
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+  flex: none;
+  font-size: 16px;
+  inline-size: 36px;
+  padding: 0;
+}
+
+.shelfArrow:hover:enabled {
+  background-color: var(--tonal-hover-color);
+}
+
+.shelfArrow:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+/* With place for the ring of the focus */
+.cardRow,
+.songColumns {
+  margin: -4px;
+  overflow-inline: auto;
+  overscroll-behavior-inline: contain;
+  padding: 4px;
+  scroll-padding-inline: 4px;
+  scroll-snap-type: inline proximity;
+  scrollbar-width: none;
+}
+
+.cardRow {
+  display: flex;
+  gap: 24px;
+}
+
+.cardRow.filling,
+.filling .cardRow {
+  min-block-size: 262px;
+}
+
+.cardGrid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+}
+
+/* Four songs above each other, and the next four beside them */
+.songColumns {
+  display: grid;
+  gap: 4px 24px;
+  grid-auto-columns: min(420px, 85vi);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, auto);
+}
+
+.cardRow .musicItem,
+.songColumns .musicItem {
+  scroll-snap-align: start;
+}
+
+.musicItem {
+  align-items: center;
+  border-radius: 8px;
+  display: flex;
+  gap: 16px;
+  min-inline-size: 0;
+  padding-block: 6px;
+  padding-inline: 8px;
+  position: relative;
+}
+
+.musicItem:not(.asCard):hover,
+.musicItem.isCurrent:not(.asCard) {
+  background-color: var(--tonal-color);
+}
+
+.musicItem .picture {
+  background-color: var(--tonal-color);
+  block-size: 48px;
+  border-radius: 4px;
+  flex: none;
+  inline-size: 48px;
+  overflow: hidden;
+  position: relative;
+}
+
+.musicItem .picture.round {
+  border-radius: 50%;
+}
+
+.musicItem .picture img {
+  block-size: 100%;
+  display: block;
+  inline-size: 100%;
+  object-fit: cover;
+}
+
+.musicItem .playState {
+  background-color: rgb(0 0 0 / 55%);
+  color: #fff;
+  display: grid;
+  font-size: 18px;
+  inset: 0;
+  opacity: 0;
+  place-items: center;
+  position: absolute;
+}
+
+.musicItem:hover .playState,
+.musicItem:focus-within .playState,
+.musicItem.isCurrent .playState {
+  opacity: 1;
+}
+
+.musicItem .number {
+  color: var(--secondary-text-color);
+  display: grid;
+  flex: none;
+  font-size: 14px;
+  inline-size: 32px;
+  place-items: center;
+}
+
+.musicItem .number > * {
+  grid-area: 1 / 1;
+}
+
+.musicItem .number svg,
+.musicItem:hover .number span,
+.musicItem:focus-within .number span,
+.musicItem.isCurrent .number span {
+  visibility: hidden;
+}
+
+.musicItem:hover .number svg,
+.musicItem:focus-within .number svg,
+.musicItem.isCurrent .number svg {
+  visibility: visible;
+}
+
+.musicItem .texts,
+.musicBar .texts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.titleLine {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.musicItem .title,
+.musicItem .subtitle,
+.musicBar .title,
+.musicBar .subtitle {
+  font-size: 14px;
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.musicItem .title {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 500;
+  padding: 0;
+  text-align: start;
+  text-decoration: none;
+}
+
+.musicBar .title {
+  font-weight: 500;
+}
+
+/* A press anywhere on the item is a press on its title */
+.musicItem .title::after {
+  border-radius: 8px;
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+/* The ring of the focus goes around the item */
+/* stylelint-disable-next-line a11y/no-outline-none */
+.musicItem .title:focus-visible {
+  outline: none;
+}
+
+.musicItem .title:focus-visible::after {
+  outline: 2px solid currentcolor;
+}
+
+.musicItem .clipMark {
+  color: var(--secondary-text-color);
+  flex: none;
+  font-size: 16px;
+}
+
+.musicItem .subtitle,
+.musicItem .duration {
+  color: var(--secondary-text-color);
+}
+
+/* Above the press on the whole item */
+.musicItem .subtitle a {
+  color: inherit;
+  position: relative;
+  text-decoration: none;
+  z-index: 1;
+}
+
+.musicItem .subtitle a:hover {
+  text-decoration: underline;
+}
+
+.musicItem .duration {
+  flex: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.musicItem .more {
+  background: none;
+  block-size: 36px;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+  flex: none;
+  font-size: 16px;
+  inline-size: 36px;
+  opacity: 0;
+  padding: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.musicItem:hover .more,
+.musicItem:focus-within .more {
+  opacity: 1;
+}
+
+.musicItem .more:hover {
+  background-color: var(--tonal-hover-color);
+}
+
+.musicItem.asCard {
+  align-items: stretch;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: 180px;
+  padding: 0;
+}
+
+.cardGrid .musicItem.asCard {
+  inline-size: auto;
+}
+
+.musicItem.asCard .picture {
+  aspect-ratio: 1;
+  block-size: auto;
+  border-radius: 8px;
+  inline-size: 100%;
+}
+
+.musicItem.asCard .picture.round {
+  border-radius: 50%;
+}
+
+.musicItem.asCard .picture img {
+  transition: filter 0.2s;
+}
+
+.musicItem.asCard:hover .picture img {
+  filter: brightness(0.8);
+}
+
+.musicItem.asCard .playState {
+  font-size: 36px;
+}
+
+.musicItem.asCard .title,
+.musicItem.asCard .subtitle {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+}
+
+.musicItem.asCard .more {
+  background-color: rgb(0 0 0 / 60%);
+  color: #fff;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  position: absolute;
+}
+
+.musicMessage {
+  align-items: center;
+  color: var(--secondary-text-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 48px;
+  text-align: center;
+}
+
+.musicNote {
+  color: var(--secondary-text-color);
+  margin-block: -16px 40px;
+}
+
+/* #endregion */
+
+/* #region Top of an album, an artist or a playlist */
+
+.musicHeader {
+  align-items: center;
+  display: flex;
+  gap: 32px;
+  margin-block: 8px 40px;
+}
+
+.headerPicture {
+  aspect-ratio: 1;
+  background-color: var(--tonal-color);
+  border-radius: 8px;
+  flex: none;
+  inline-size: clamp(120px, 24vi, 264px);
+  object-fit: cover;
+}
+
+.musicHeader.artist .headerPicture {
+  border-radius: 50%;
+}
+
+.headerTexts {
+  min-inline-size: 0;
+}
+
+.musicHeader h1 {
+  font-size: clamp(24px, 3.4vi, 44px);
+  line-height: 1.2;
+  margin-block: 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.musicHeader p,
+.musicHeader .description {
+  color: var(--secondary-text-color);
+  font-size: 14px;
+  line-height: 20px;
+  margin: 0;
+}
+
+.musicHeader p a {
+  color: var(--primary-text-color);
+  font-weight: 500;
+  margin-inline-end: 4px;
+  text-decoration: none;
+}
+
+.musicHeader p a:hover {
+  text-decoration: underline;
+}
+
+.musicHeader .description {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  margin-block-start: 12px;
+  max-inline-size: 720px;
+  padding: 0;
+  text-align: start;
+}
+
+.description span {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.description[aria-expanded='true'] span {
+  display: block;
+}
+
+.headerButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 24px;
+}
+
+/* #endregion */
+
+/* #region The bar at the bottom */
+
+.musicBar {
+  align-items: center;
+  background-color: var(--menu-color);
+  block-size: var(--music-bar);
+  box-shadow: 0 -1px 0 var(--outline-color);
+  box-sizing: border-box;
+  color: var(--primary-text-color);
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr minmax(0, 520px) 1fr;
+  inset-block-end: var(--music-nav);
+  inset-inline: 0;
+  padding-inline: 16px;
+  position: fixed;
+  transition: background-color 0.3s, opacity 0.3s;
+  z-index: 5;
+}
+
+.musicBar.isDark {
+  --outline-color: transparent;
+  --primary-text-color: #fff;
+  --secondary-text-color: #ffffffb3;
+  --tonal-hover-color: #fff3;
+
+  background-color: #212121;
+}
+
+.barSide {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+}
+
+.barSide.end {
+  justify-content: flex-end;
+}
+
+.barButton {
+  background: none;
+  block-size: 40px;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  flex: none;
+  font-size: 18px;
+  inline-size: 40px;
+  padding: 0;
+  place-items: center;
+  position: relative;
+}
+
+.barButton:hover:enabled {
+  background-color: var(--tonal-hover-color);
+}
+
+.barButton:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+.barButton.play {
+  block-size: 48px;
+  font-size: 26px;
+  inline-size: 48px;
+}
+
+.barButton[aria-pressed='false'] {
+  color: var(--secondary-text-color);
+}
+
+.barButton[aria-pressed='true'] {
+  color: var(--yt-link-color);
+}
+
+.barButton .mark {
+  font-size: 10px;
+  font-weight: 700;
+  inset-block-end: 3px;
+  inset-inline-end: 6px;
+  position: absolute;
+}
+
+.barTime {
+  color: var(--secondary-text-color);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: 8px;
+  white-space: nowrap;
+}
+
+.barSong {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.barOpen {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  font: inherit;
+  gap: 16px;
+  min-inline-size: 0;
+  padding: 4px;
+  text-align: start;
+}
+
+.barOpen:hover {
+  background-color: var(--tonal-hover-color);
+}
+
+.barOpen img {
+  block-size: 44px;
+  border-radius: 4px;
+  flex: none;
+  inline-size: 44px;
+  object-fit: cover;
+}
+
+.musicBar .subtitle {
+  color: var(--secondary-text-color);
+}
+
+.musicWait {
+  animation: music-wait 0.9s linear infinite;
+  block-size: 24px;
+  border: 3px solid currentcolor;
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  box-sizing: border-box;
+  inline-size: 24px;
+}
+
+@keyframes music-wait {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* The line is as tall as the place for the mouse */
+.musicBar input[type='range'] {
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  margin: 0;
+}
+
+.musicBar input[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(to var(--music-end, right), var(--music-part) var(--part), var(--music-rest) var(--part));
+  block-size: var(--music-line);
+  border-radius: 2px;
+}
+
+.musicBar input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  background-color: var(--music-part);
+  block-size: 12px;
+  border-radius: 50%;
+  inline-size: 12px;
+  margin-block-start: calc((var(--music-line) - 12px) / 2);
+}
+
+[dir='rtl'] .musicBar {
+  --music-end: left;
+}
+
+.musicBar .seek {
+  --music-line: 3px;
+  --music-part: #f03;
+  --music-rest: rgb(127 127 127 / 45%);
+
+  block-size: 16px;
+  inline-size: 100%;
+  inset-block-start: -9px;
+  inset-inline: 0;
+  position: absolute;
+}
+
+.musicBar .seek:disabled {
+  cursor: default;
+}
+
+.musicBar .seek:not(:hover, :focus-visible)::-webkit-slider-thumb {
+  opacity: 0;
+}
+
+.musicBar .volume {
+  --music-line: 4px;
+  --music-part: var(--primary-text-color);
+  --music-rest: rgb(127 127 127 / 45%);
+
+  block-size: 24px;
+  inline-size: 88px;
+}
+
+/* #endregion */
+
+/* #region The large player. It is dark in every theme, as in YouTube Music */
+
+.musicFull {
+  --menu-color: #212121;
+  --outline-color: #fff3;
+  --primary-text-color: #fff;
+  --secondary-text-color: #ffffffb3;
+  --tonal-color: #ffffff1a;
+  --tonal-hover-color: #fff3;
+
+  background-color: #0f0f0f;
+  box-sizing: border-box;
+  color: #fff;
+  display: grid;
+  gap: 32px;
+  grid-template-columns: minmax(0, 1fr);
+  inset-block: 56px calc(var(--music-bar) + var(--music-nav));
+  inset-inline: 0;
+  overflow: hidden;
+  padding: 32px;
+  position: fixed;
+  z-index: 5;
+}
+
+.musicFull.hasQueue {
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 32vi, 480px);
+}
+
+.musicFull .light {
+  block-size: 100%;
+  filter: blur(80px) brightness(0.35);
+  inline-size: 100%;
+  inset: 0;
+  object-fit: cover;
+  position: absolute;
+  transform: scale(1.3);
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-block-size: 0;
+  position: relative;
+}
+
+.coverPlace {
+  display: grid;
+  flex: 1;
+  min-block-size: 0;
+  place-items: center;
+  position: relative;
+}
+
+.largeCover {
+  aspect-ratio: 1;
+  border-radius: 12px;
+  inset: 0;
+  margin: auto;
+  max-block-size: min(100%, 720px);
+  max-inline-size: min(100%, 720px);
+  object-fit: cover;
+  position: absolute;
+  transition: opacity 0.8s;
+}
+
+.largeCover:not(.wide) {
+  block-size: 100%;
+}
+
+/* The picture of a video */
+.largeCover.wide {
+  aspect-ratio: 16 / 9;
+  inline-size: 100%;
+}
+
+.hasVideo .largeCover {
+  opacity: 0;
+}
+
+.songVideo {
+  block-size: 100%;
+  inline-size: 100%;
+  inset: 0;
+  object-fit: contain;
+  opacity: 0;
+  position: absolute;
+  transition: opacity 0.8s;
+}
+
+.songVideo.isShown {
+  opacity: 1;
+}
+
+.now {
+  text-align: center;
+}
+
+.now h2,
+.now p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.now h2 {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.now p {
+  color: var(--secondary-text-color);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-block-start: 16px;
+}
+
+.toolPill,
+.toolButton {
+  align-items: center;
+  background-color: var(--tonal-color);
+  block-size: 40px;
+  border: 0;
+  border-radius: 20px;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: 500 14px/20px Roboto, sans-serif;
+  gap: 8px;
+  justify-content: center;
+  padding-inline: 16px;
+}
+
+.toolButton {
+  font-size: 18px;
+  inline-size: 40px;
+  padding: 0;
+}
+
+.toolPill:hover,
+.toolButton:hover {
+  background-color: var(--tonal-hover-color);
+}
+
+.toolButton[aria-pressed='true'] {
+  background-color: #fff;
+  color: #0f0f0f;
+}
+
+.musicFull:not(.hasQueue) .queue {
+  display: none;
+}
+
+.queue {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  position: relative;
+}
+
+.queue h3 {
+  font-size: 18px;
+  line-height: 24px;
+  margin: 0;
+}
+
+.queue > p {
+  color: var(--secondary-text-color);
+  font-size: 14px;
+  line-height: 20px;
+  margin-block: 4px 0;
+  margin-inline: 0;
+}
+
+.queueList {
+  flex: 1;
+  margin-block-start: 12px;
+  overflow-block: auto;
+  overscroll-behavior: contain;
+}
+
+/* The video takes the whole screen, the rest lies above it and goes with the mouse */
+.musicFull.isWhole {
+  inset-block: 0;
+  padding-block-end: calc(var(--music-bar) + 24px);
+}
+
+.musicFull.isWhole.hasVideo {
+  padding: 0;
+}
+
+.musicFull.isWhole.hasVideo .stage {
+  grid-column: 1 / -1;
+}
+
+.musicFull.isWhole.hasVideo .queue {
+  display: none;
+}
+
+.musicFull.isWhole.hasVideo .now {
+  background-image: linear-gradient(transparent, rgb(0 0 0 / 80%));
+  inset-block-end: var(--music-bar);
+  inset-inline: 0;
+  padding-block: 48px 24px;
+  padding-inline: 32px;
+  position: absolute;
+  transition: opacity 0.3s;
+}
+
+.musicFull.isIdle {
+  cursor: none;
+}
+
+.musicFull.isIdle.hasVideo .now,
+.musicFull.isIdle.hasVideo + .musicBar {
+  opacity: 0;
+}
+
+.musicUp-enter-active,
+.musicUp-leave-active {
+  transition: transform 0.25s cubic-bezier(0, 0, 0.2, 1), opacity 0.25s;
+}
+
+.musicUp-enter-from,
+.musicUp-leave-to {
+  opacity: 0;
+  transform: translateY(48px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .musicUp-enter-active,
+  .musicUp-leave-active,
+  .songVideo,
+  .largeCover {
+    transition: none;
+  }
+}
+
+/* No place beside the cover: the queue lies over it, see the button */
+@media only screen and (width <= 1000px) {
+  .musicFull.hasQueue {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .musicFull.hasQueue .queue {
+    background-color: #212121;
+    border-radius: 12px;
+    inset-block: 16px 176px;
+    inset-inline: 16px;
+    padding: 16px;
+    position: absolute;
+  }
+
+  .barTime,
+  .musicBar .volume {
+    display: none;
+  }
+}
+
+@media only screen and (width <= 680px) {
+  .musicPage {
+    padding-inline: 16px;
+  }
+
+  .musicHeader {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .headerButtons {
+    justify-content: center;
+  }
+
+  .musicFull {
+    padding: 16px;
+  }
+
+  .musicBar {
+    gap: 4px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-inline: 8px;
+  }
+
+  .musicBar .previous,
+  .musicBar .mute,
+  .musicBar .repeat,
+  .musicBar .shuffle {
+    display: none;
+  }
+}
+
+/* #endregion */
+
+/* #region Menus */
+
+.songMenu {
+  background-color: var(--menu-color);
+  border-radius: 12px;
+  box-shadow: 0 4px 32px 0 rgb(0 0 0 / 30%);
+  box-sizing: border-box;
+  color: var(--primary-text-color);
+  list-style: none;
+  margin: 0;
+  max-block-size: calc(100vb - 16px);
+  overflow-block: auto;
+  padding-block: 8px;
+  padding-inline: 0;
+  position: fixed;
+  z-index: 7;
+}
+
+.songMenu button,
+.playlistChoice button {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: 14px/20px Roboto, sans-serif;
+  gap: 16px;
+  inline-size: 100%;
+  min-block-size: 36px;
+  padding-block: 8px;
+  padding-inline: 16px 36px;
+  text-align: start;
+}
+
+.songMenu button:hover,
+.songMenu button:focus-visible,
+.playlistChoice button:hover {
+  background-color: var(--tonal-hover-color);
+}
+
+.songMenu svg,
+.playlistChoice svg {
+  block-size: 20px;
+  flex: none;
+  inline-size: 20px;
+}
+
+.playlistChoice {
+  list-style: none;
+  margin: 0;
+  max-block-size: 50vb;
+  min-inline-size: 280px;
+  overflow-block: auto;
+  padding: 0;
+}
+
+.nameForm {
+  display: flex;
+  gap: 12px;
+}
+
+.nameInput {
+  background: none;
+  block-size: 36px;
+  border: 1px solid var(--outline-color);
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: var(--primary-text-color);
+  flex: 1;
+  font: 14px/20px Roboto, sans-serif;
+  min-inline-size: 260px;
+  padding-inline: 12px;
+}
+
+.nameForm .filledButton:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* #endregion */
+
+/* The wheel over the large player does not move the page behind it */
+html:has(.musicFull) {
+  overflow: hidden;
+}

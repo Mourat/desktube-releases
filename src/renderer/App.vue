@@ -4,7 +4,8 @@
     class="app"
     :class="{
       hideOutlines: outlinesHidden,
-      isLocaleRightToLeft: isLocaleRightToLeft
+      isLocaleRightToLeft: isLocaleRightToLeft,
+      hasMusicBar: isMusic && song
     }"
   >
     <PageLoadingBar />
@@ -34,6 +35,10 @@
         </Transition>
       </RouterView>
     </FtFlexBox>
+    <MusicPlayer
+      v-if="isMusic"
+      :inert="isAnyPromptOpen"
+    />
     <FtPrompt
       v-if="showExternalLinkOpeningPrompt"
       :label="t('Are you sure you want to open this link?')"
@@ -77,6 +82,7 @@ import FtPlaylistAddVideoPrompt from './components/FtPlaylistAddVideoPrompt/FtPl
 import FtCreatePlaylistPrompt from './components/FtCreatePlaylistPrompt/FtCreatePlaylistPrompt.vue'
 import FtKeyboardShortcutPrompt from './components/FtKeyboardShortcutPrompt/FtKeyboardShortcutPrompt.vue'
 import FtSearchFilters from './components/FtSearchFilters/FtSearchFilters.vue'
+import MusicPlayer from './music/MusicPlayer.vue'
 
 import store from './store/index'
 
@@ -85,6 +91,7 @@ import { openExternalLink, openInternalPath, showToast } from './helpers/utils'
 import { translateWindowTitle } from './helpers/strings'
 import { loadLocale } from './i18n/index'
 import { getLocalClip } from './helpers/api/local.js'
+import { song } from './music/player'
 
 const route = useRoute()
 const router = useRouter()
@@ -92,6 +99,9 @@ const { locale, t } = useI18n()
 
 /** @type {import('vue').ComputedRef<boolean>} */
 const isAnyPromptOpen = computed(() => store.getters.isAnyPromptOpen)
+
+/** The music has a tab of its own, see the router */
+const isMusic = computed(() => route.path.startsWith('/music'))
 
 /** @type {import('vue').ComputedRef<boolean>} */
 const showSearchFilters = computed(() => store.getters.getShowSearchFilters)

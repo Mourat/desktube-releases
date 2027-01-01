@@ -57,6 +57,10 @@ const PrivatePlaylistPage = ({ id }) => accountPage(`VL${id}`, PRIVATE_PLAYLISTS
 PrivatePlaylistPage.displayName = 'PrivatePlaylistPage'
 PrivatePlaylistPage.props = ['id']
 
+// The player needs the store, and the store this file
+const MusicPage = () => import(/* webpackMode: "eager" */ '../music/MusicPage.vue')
+const PlaylistPage = () => import(/* webpackMode: "eager" */ '../music/PlaylistPage.vue')
+
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
@@ -201,6 +205,38 @@ const router = createRouter({
       component: Watch
     },
     {
+      path: '/music',
+      meta: {
+        title: 'Music'
+      },
+      props: ({ query }) => ({ params: query.params }),
+      component: MusicPage
+    },
+    {
+      path: '/music/page/:id',
+      meta: {
+        title: 'Music'
+      },
+      props: ({ params, query }) => ({ id: params.id, params: query.params }),
+      component: MusicPage
+    },
+    {
+      path: '/music/search/:query',
+      meta: {
+        title: 'Music'
+      },
+      props: ({ params, query }) => ({ query: params.query, kind: query.kind }),
+      component: MusicPage
+    },
+    {
+      path: '/music/playlist/:id',
+      meta: {
+        title: 'Music'
+      },
+      props: true,
+      component: PlaylistPage
+    },
+    {
       path: '/hashtag/:hashtag',
       meta: {
         title: 'Hashtag'
@@ -230,9 +266,17 @@ const router = createRouter({
 
 const { push } = router
 
-// The settings must not take the place of a video. Not a guard: that would also catch the way back
+const isMusic = (path) => /^\/music(?:\/|$)/.test(path)
+
+// The settings must not take the place of a video, and the music has a tab of its own. Not a guard: that would also catch the way back
 router.push = (to) => {
   const { path, href } = router.resolve(to)
+  const isOtherPart = router.currentRoute.value.matched.length > 0 && isMusic(path) !== isMusic(router.currentRoute.value.path)
+  if (isOtherPart) {
+    window.open(href)
+    return Promise.resolve()
+  }
+
   if (!process.env.IS_ANDROID && /^\/(?:watch|shorts)\//.test(router.currentRoute.value.path) && /^\/(?:settings|about)\b/.test(path)) {
     window.open(href)
     return Promise.resolve()

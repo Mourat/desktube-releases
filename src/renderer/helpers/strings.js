@@ -35,6 +35,7 @@ export function translateWindowTitle(title) {
       return i18n.global.t('Subscriptions.Subscriptions')
     case 'Home':
     case 'Library':
+    case 'Music':
     case 'Sign in':
       // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
       return i18n.global.t(`App.${title}`)

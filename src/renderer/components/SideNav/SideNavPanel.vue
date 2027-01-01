@@ -98,6 +98,7 @@ const sections = computed(() => [
       { to: '/home', label: t('App.Home'), icon: 'yt-home' },
       { to: '/shorts', label: 'Shorts', icon: 'yt-shorts' },
       { to: '/subscriptions', label: t('App.Subscriptions'), icon: 'yt-subscriptions' },
+      { to: '/music', label: t('App.Music'), icon: 'yt-music-video' },
       { to: '/library', label: t('App.Library'), icon: 'yt-person-circle' }
     ]
   },
@@ -126,7 +127,6 @@ const sections = computed(() => [
   },
   {
     entries: [
-      { to: '/home/music', label: t('App.Music'), icon: 'yt-music-video' },
       { to: '/home/gaming', label: t('App.Gaming'), icon: 'yt-gaming' },
       { to: '/home/sports', label: t('App.Sports'), icon: 'yt-trophy' },
       { to: '/home/live', label: t('App.Live'), icon: 'yt-live' }
@@ -150,7 +150,7 @@ const sections = computed(() => [
 
 /** @param {string} path */
 function isCurrent(path) {
-  return route.path === path
+  return route.path === path || (path === '/music' && route.path.startsWith('/music/'))
 }
 
 const showAllChannels = ref(false)
