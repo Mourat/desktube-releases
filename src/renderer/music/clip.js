@@ -3,8 +3,9 @@
  * The lists of YouTube Music name the official videos (`clipId`), for other songs what the sound has loaded anyway tells it. The video itself is loaded only when the user wants it, see song-video.js
  */
 
-import { computed, ref, shallowReactive, watch } from 'vue'
+import { computed, shallowReactive, watch } from 'vue'
 
+import { isAppShown } from '../helpers/app-shown'
 import { hasSabr } from '../helpers/player/sabr-start'
 import store from '../store/index'
 import { hasRateOfMovement, isMoving } from './clip-rules'
@@ -30,10 +31,8 @@ export const clip = shallowReactive({
 })
 export const hasClip = computed(() => !!song.value && clip.id === song.value.videoId)
 
-/** Nobody looks at a clip in a hidden tab, and it costs requests. `document.hidden` stays false there, so src/main/tabs.js tells it */
-export const isAppShown = ref(true)
-window.addEventListener('tab-shown', ({ detail }) => { isAppShown.value = detail })
 export const wantedLines = () => clip.wantedLines || Number.parseInt(store.getters.getDefaultQuality) || 720
+/** Nobody looks at a clip in a hidden tab, and it costs requests */
 export const isClipGoing = computed(() => music.isPlaying && isAppShown.value)
 
 /** @type {Map<string, Promise<boolean>>} */

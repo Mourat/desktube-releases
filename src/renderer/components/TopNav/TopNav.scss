@@ -17,6 +17,24 @@
     grid-template-columns: 1fr auto;
     position: fixed;
   }
+
+  // The light of the video shows through. Not a filter of the bar itself: that would hold the fixed parts in it
+  @media (prefers-color-scheme: dark) {
+    .app:has(.watchLight) & {
+      background: none;
+
+      &::before {
+        backdrop-filter: blur(24px);
+        background: color-mix(in srgb, var(--bg-color) 65%, transparent);
+        content: '';
+        inset: 0;
+        mask: linear-gradient(#000 50%, transparent);
+        pointer-events: none;
+        position: absolute;
+        z-index: -1;
+      }
+    }
+  }
 }
 
 .navButton {

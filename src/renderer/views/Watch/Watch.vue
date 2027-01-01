@@ -32,6 +32,12 @@
           class="videoPlayer knownPicture"
           :style="knownPictureStyle"
         />
+        <AmbientLight
+          v-if="!isLoading && !errorMessage && lightPower > 0"
+          class="watchLight"
+          :style="{ '--light': lightPower }"
+          :get-video="getVideo"
+        />
         <ft-shaka-video-player
           v-if="!isLoading && (!isUpcoming || playabilityStatus === 'OK') && !errorMessage"
           ref="player"

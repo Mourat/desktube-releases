@@ -111,6 +111,32 @@ $player-inline-size: calc((100vb - 216px) * 1.7778);
     @include single-column-template;
   }
 
+  // The light goes beyond the page
+  overflow-inline: clip;
+  position: relative;
+
+  .watchLight {
+    --beyond: calc(100px + 500px * var(--light));
+
+    block-size: calc(anchor-size(block) + 2 * var(--beyond));
+    inline-size: calc(anchor-size(inline) + 2 * var(--beyond));
+    inset-block-start: calc(anchor(start) - var(--beyond));
+    inset-inline-start: calc(anchor(start) - var(--beyond));
+    mask:
+      linear-gradient(90deg, transparent, #000 var(--beyond) calc(100% - var(--beyond)), transparent) intersect,
+      linear-gradient(transparent var(--from, 0), #000 var(--full, var(--beyond)) calc(100% - var(--beyond)), transparent);
+    opacity: var(--light);
+    pointer-events: none;
+    position: absolute;
+    position-anchor: --player;
+    z-index: -1;
+
+    // White text lies over it
+    @media (prefers-color-scheme: light) {
+      display: none;
+    }
+  }
+
   .videoArea {
     grid-area: video;
 
@@ -120,6 +146,7 @@ $player-inline-size: calc((100vb - 216px) * 1.7778);
     }
 
     .videoPlayer {
+      anchor-name: --player;
       grid-column: 1;
       margin-block: 0;
       margin-inline: auto;
@@ -270,6 +297,12 @@ $player-inline-size: calc((100vb - 216px) * 1.7778);
     overflow: clip;
     padding-block: 8px 32px;
     padding-inline: 16px 96px;
+
+    // This page ends under the top bar, and the light must not end there at once
+    .watchLight {
+      --from: calc(var(--beyond) - 8px);
+      --full: calc(var(--beyond) + 120px);
+    }
 
     .videoAreaMargin {
       margin: 0;

@@ -1305,6 +1305,7 @@ App:
   Auto like: "Like videos automatically"
   Auto like hint: "When you have watched the chosen part of a video, it gets a like in your YouTube account. Skipped parts do not count. A video that you have rated yourself is not changed. Works after you sign in to YouTube."
   Auto like percent: "Like a video after this part of it"
+  Ambient light: "Light around the video"
   Autoplay shorts: "Play the next short automatically"
   Autoplay shorts hint: "When a short ends, the next one starts. When this is off, the short repeats. Each short is a separate request to YouTube."
   Video previews: "Video previews under the mouse"

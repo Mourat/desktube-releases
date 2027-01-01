@@ -50,6 +50,8 @@ onMounted(async () => {
   }
 })
 
+defineExpose({ getVideo: () => video.value })
+
 onBeforeUnmount(() => {
   closing.abort()
   clip.isShown = false

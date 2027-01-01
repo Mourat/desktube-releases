@@ -9,6 +9,9 @@
   flex-wrap: wrap;
   font-family: Roboto, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   block-size: 100%;
+
+  /* The light around a video lies between this background and the page */
+  isolation: isolate;
 }
 
 .routerView {

@@ -3,6 +3,7 @@ import { isNavigationFailure, NavigationFailureType } from 'vue-router'
 import { mapActions, mapMutations } from 'vuex'
 import shaka from 'shaka-player'
 import { Utils, YTNodes } from 'youtubei.js'
+import AmbientLight from '../../components/AmbientLight/AmbientLight.vue'
 import FtLoader from '../../components/FtLoader/FtLoader.vue'
 import FtShakaVideoPlayer from '../../components/FtShakaVideoPlayer/FtShakaVideoPlayer.vue'
 import WatchVideoInfo from '../../components/WatchVideoInfo/WatchVideoInfo.vue'
@@ -72,6 +73,7 @@ const UNAVAILABLE_VIDEO_THUMBNAILS = {
 export default defineComponent({
   name: 'Watch',
   components: {
+    AmbientLight,
     'ft-loader': FtLoader,
     'ft-shaka-video-player': FtShakaVideoPlayer,
     'watch-video-info': WatchVideoInfo,
@@ -208,6 +210,9 @@ export default defineComponent({
     }
   },
   computed: {
+    lightPower: function () {
+      return this.$store.getters.getAmbientLight / 100
+    },
     historyEntry: function () {
       return this.$store.getters.getHistoryCacheById[this.videoId]
     },
@@ -422,6 +427,10 @@ export default defineComponent({
     this.loadRun++
   },
   methods: {
+    getVideo() {
+      return this.$refs.player?.getVideo()
+    },
+
     async reloadView() {
       // The user can leave a video that is still loading
       if (this.isReloadingView && this.$route.params.id === this.videoId) { return }

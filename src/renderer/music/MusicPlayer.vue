@@ -5,6 +5,7 @@
         v-if="music.isOpen"
         class="musicFull"
         :class="{ hasVideo: clip.isShown || isWhole && isVideoOn, hasQueue: isQueueOpen, isWhole, isIdle: isWhole && isIdle, isNamed }"
+        :style="{ '--light': lightPower }"
         :aria-label="t('App.Player')"
       >
         <img
@@ -13,6 +14,11 @@
           :src="coverAddress(song.picture, 60)"
           alt=""
         >
+        <AmbientLight
+          v-if="clip.isShown && lightPower > 0"
+          class="light ofVideo"
+          :get-video="() => songVideo?.getVideo()"
+        />
         <div class="stage">
           <!-- The keyboard has the space bar and the button in the bar -->
           <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events -->
@@ -31,6 +37,7 @@
             <SongVideo
               v-if="hasClip && music.isVideo && isAppShown"
               :id="song.videoId"
+              ref="songVideo"
               :key="song.videoId"
             />
           </div>
@@ -236,6 +243,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
+import AmbientLight from '../components/AmbientLight/AmbientLight.vue'
 import MusicItem from './MusicItem.vue'
 import PlaylistSheet from './PlaylistSheet.vue'
 import SongMenu from './SongMenu.vue'
@@ -243,9 +251,10 @@ import SongVideo from './SongVideo.vue'
 
 import store from '../store/index'
 
+import { isAppShown } from '../helpers/app-shown'
 import { formatDurationAsTimestamp, showToast } from '../helpers/utils'
 import { openMenu, pageAddress, songToAdd } from './addresses'
-import { clip, hasClip, isAppShown, wantClip } from './clip'
+import { clip, hasClip, wantClip } from './clip'
 import { coverAddress } from './offline'
 import {
   hasNext, isGoing, music, playAt, playMix, playNext, playPrevious, playVersion, seek, song, togglePlay, toggleRepeat, toggleShuffle
@@ -316,6 +325,8 @@ const isQueueOpen = ref(wideWindow.matches)
 wideWindow.onchange = ({ matches }) => { isQueueOpen.value = matches }
 const queueLabel = computed(() => isQueueOpen.value ? t('App.Hide songs') : t('App.Show songs'))
 const queue = useTemplateRef('queue')
+const songVideo = useTemplateRef('songVideo')
+const lightPower = computed(() => store.getters.getAmbientLight / 100)
 const openLabel = computed(() => music.isOpen ? t('App.Close player') : t('App.Open player'))
 
 const mainButtons = computed(() => [

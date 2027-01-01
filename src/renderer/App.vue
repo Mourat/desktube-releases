@@ -10,6 +10,7 @@
   >
     <PageLoadingBar />
     <TopNav
+      :class="{ dark: isMusic && song && music.isOpen }"
       :inert="isAnyPromptOpen"
     />
     <SideNav
@@ -91,7 +92,7 @@ import { openExternalLink, openInternalPath, showToast } from './helpers/utils'
 import { translateWindowTitle } from './helpers/strings'
 import { loadLocale } from './i18n/index'
 import { getLocalClip } from './helpers/api/local.js'
-import { song } from './music/player'
+import { music, song } from './music/player'
 
 const route = useRoute()
 const router = useRouter()
