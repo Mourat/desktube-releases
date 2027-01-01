@@ -15,7 +15,7 @@ test('the video is loaded from the place of the sound, 30 seconds ahead', () => 
 })
 
 test('what is far away goes', () => {
-  assert.deepEqual(oldPieces(pieces, new Set([0, 5, 6, 12]), 62), [0, 5])
+  assert.deepEqual(oldPieces(pieces, new Set([0, 5, 6, 12]), 62), [0, 5, 6])
   assert.deepEqual(oldPieces(pieces, new Set([2, 13, 20]), 0), [13, 20])
 })
 

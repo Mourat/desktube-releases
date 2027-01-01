@@ -6,7 +6,7 @@
     <img
       v-for="(picture, index) in shown"
       :key="index"
-      :src="resizePicture(picture, shown.length > 1 ? size / 2 : size)"
+      :src="coverAddress(picture, shown.length > 1 ? size / 2 : size)"
       loading="lazy"
       alt=""
     >
@@ -21,7 +21,7 @@
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { computed } from 'vue'
 
-import { resizePicture } from './parse'
+import { coverAddress } from './offline'
 import { coverOf } from './queue'
 
 const props = defineProps({

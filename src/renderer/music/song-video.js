@@ -6,14 +6,12 @@
 import { getSabrFormats } from '../helpers/player/sabr-start'
 import { buildFormatId } from '../helpers/player/SabrManifestParser'
 import { searchMusic, getSongMix } from './api'
-import { chooseClipFormat } from './clip-rules'
+import { chooseClipFormat, clipFormats, linesOf } from './clip-rules'
 import { isSameSong } from './search-order'
 import { getPosition, getSource as getKnown } from './sound'
 import { getRequest, getSource, readTrack } from './tracks'
 import { nextPiece, oldPieces, speedFor } from './song-video-rules'
 
-/** shortcut: H.264 ends at 1080 lines, take VP9 when a clip in 4K is wanted */
-const LINES = 1080
 /** In milliseconds */
 const TICK = 250
 
@@ -48,27 +46,31 @@ async function searchVideo(song) {
   return shelves.flatMap(({ items }) => items).find(item => item.clipId && isSameSong(item, song))?.clipId ?? ''
 }
 
-/** @param {import('./tracks').Source} source */
-async function openTrack(source) {
+/** @param {import('./tracks').Source} source @param {number} lines the most that the user wants */
+async function openTrack(source, lines) {
   const { duration, formats } = getSabrFormats(source.info)
-  const format = chooseClipFormat(formats, LINES)
+  const format = chooseClipFormat(formats, lines)
   const sound = formats.find(({ mimeType }) => mimeType.startsWith('audio'))
   if (!format || !sound) { throw new Error('No picture that every device plays') }
   const ids = [sound, format].map(buildFormatId)
   // With a session of its own: a refusal must not stop the music
   const request = getRequest(source, ids)
-  return { ...await readTrack(format, ids[1], 'video', duration, request), request }
+  const qualities = [...new Set(clipFormats(formats).map(linesOf))].reverse()
+  return { ...await readTrack(format, ids[1], 'video', duration, request), request, source, lines, qualities }
 }
 
 /**
  * @param {HTMLVideoElement} video
  * @param {string} id of the video, whose sound plays
  * @param {AbortSignal} signal ends it
- * @param {() => void} onShown the first picture is there
+ * @param {object} options
+ * @param {() => number} options.getLines the quality that the user wants now
+ * @param {(lines: number, qualities: number[]) => void} options.onQuality the one that is loaded, and all that there are
+ * @param {() => void} options.onShown the first picture is there
  * @returns {Promise<void>} when it has ended. Fails when YouTube does not give the video
  */
-export async function followSound(video, id, signal, onShown) {
-  let track = await openTrack(await getKnown(id) ?? await getSource(id))
+export async function followSound(video, id, signal, { getLines, onQuality, onShown }) {
+  let track = await openTrack(await getKnown(id) ?? await getSource(id), getLines())
   const media = new MediaSource()
   const address = URL.createObjectURL(media)
   video.src = address
@@ -80,8 +82,9 @@ export async function followSound(video, id, signal, onShown) {
     await once(buffer, 'updateend')
   }
   await change(() => buffer.appendBuffer(track.init))
+  onQuality(linesOf(track.format), track.qualities)
 
-  const { pieces } = track
+  let { pieces } = track
   const loaded = new Set()
   let isShown = false
   const timer = setInterval(() => {
@@ -101,6 +104,18 @@ export async function followSound(video, id, signal, onShown) {
   try {
     let isRenewed = false
     while (!signal.aborted) {
+      if (getLines() !== track.lines) {
+        const before = track
+        track = await openTrack(track.source, getLines())
+        if (signal.aborted) { return }
+        if (track.format.itag !== before.format.itag) {
+          ({ pieces } = track)
+          loaded.clear()
+          buffer.changeType(track.format.mimeType)
+          await change(() => buffer.appendBuffer(track.init))
+          onQuality(linesOf(track.format), track.qualities)
+        }
+      }
       const time = getPosition()
       const next = nextPiece(pieces, loaded, time)
       if (next < 0) {
@@ -116,7 +131,7 @@ export async function followSound(video, id, signal, onShown) {
         // YouTube ends a session sometimes. More tries would only bring a block
         if (isRenewed || signal.aborted) { throw error }
         isRenewed = true
-        track = await openTrack(await getSource(id))
+        track = await openTrack(await getSource(id), track.lines)
         continue
       }
       if (signal.aborted) { return }
@@ -125,6 +140,9 @@ export async function followSound(video, id, signal, onShown) {
         loaded.delete(old)
         await change(() => buffer.remove(pieces[old].startTime, pieces[old].endTime))
       }
+      // What an earlier quality has left
+      const start = loaded.size === 0 ? Math.max(0, pieces[next].startTime) : 0
+      if (start > 0) { await change(() => buffer.remove(0, start)) }
       await change(() => buffer.appendBuffer(data))
       loaded.add(next)
     }

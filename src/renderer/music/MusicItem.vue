@@ -49,7 +49,13 @@
       <span
         class="subtitle"
         dir="auto"
-      >{{ subtitle[0] }}<RouterLink
+      ><FontAwesomeIcon
+        v-if="isSong && isSaved(item.videoId)"
+        class="savedMark"
+        role="img"
+        :aria-label="$t('App.Saved song')"
+        :icon="['fas', 'yt-download']"
+      />{{ subtitle[0] }}<RouterLink
         v-if="subtitle[1]"
         :to="pageAddress({ browseId: item.artistId })"
       >{{ subtitle[1] }}</RouterLink>{{ subtitle[2] }}</span>
@@ -79,6 +85,7 @@ import { RouterLink } from 'vue-router'
 import MusicCover from './MusicCover.vue'
 
 import { openMenu, pageAddress } from './addresses'
+import { isSaved } from './offline'
 import { isGoing, song, togglePlay } from './player'
 
 const props = defineProps({

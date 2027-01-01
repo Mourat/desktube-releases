@@ -2,7 +2,7 @@
 
 import { reactive } from 'vue'
 
-/** @typedef {{ id: string, title: string, songs: import('./parse').Song[] }} Playlist */
+/** @typedef {{ id: string, title: string, songs: import('./parse').Song[], isOffline?: boolean, checked?: number }} Playlist `checked`: when YouTube told its songs */
 
 const NAME = 'music-playlists'
 
@@ -10,12 +10,14 @@ function read() {
   try { return JSON.parse(localStorage.getItem(NAME)) } catch { return null }
 }
 
-/** @type {{ playlists: Record<string, Playlist>, songs: Record<string, import('./parse').Song> }} */
-export const kept = reactive({ playlists: {}, songs: {}, ...read() })
+/**
+ * `saved`: the songs that are on the disk, see offline.js. `isRefused`: YouTube gives no more of them now
+ * @type {{ playlists: Record<string, Playlist>, songs: Record<string, import('./parse').Song>, saved: Record<string, { loudness?: number, picture: string }>, isRefused: boolean }}
+ */
+export const kept = reactive({ playlists: {}, songs: {}, saved: {}, isRefused: false, ...read() })
 
 export function keepList() {
-  const { playlists, songs } = kept
-  localStorage.setItem(NAME, JSON.stringify({ playlists, songs }))
+  localStorage.setItem(NAME, JSON.stringify(kept))
 }
 
 // Another tab with music changed them

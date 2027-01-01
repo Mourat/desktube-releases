@@ -68,6 +68,9 @@ const IpcChannels = {
   DOWNLOAD_WRITE: 'download-write',
   DOWNLOAD_FINISH: 'download-finish',
   DOWNLOAD_SHOW: 'download-show',
+  MUSIC_FILE_SAVE: 'music-file-save',
+  MUSIC_FILES_LIST: 'music-files-list',
+  MUSIC_FILES_REMOVE: 'music-files-remove',
 
   CHOOSE_DEFAULT_FOLDER: 'choose-default-folder',
   WRITE_TO_DEFAULT_FOLDER: 'write-to-default-folder',

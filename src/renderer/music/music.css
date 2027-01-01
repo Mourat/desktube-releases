@@ -455,6 +455,25 @@
   padding-block: 0;
 }
 
+/* The switch has a margin of its own */
+.offlineLine {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-block: -16px 16px;
+}
+
+.offlineLine p {
+  color: var(--secondary-text-color);
+  margin: 0;
+}
+
+.musicItem .savedMark {
+  font-size: 12px;
+  margin-inline-end: 6px;
+}
+
 .musicNote {
   color: var(--secondary-text-color);
   margin-block: -16px 40px;
@@ -894,6 +913,12 @@
   gap: 8px;
   justify-content: center;
   padding-inline: 16px;
+}
+
+/* Its list is drawn by the system */
+.quality {
+  appearance: none;
+  color-scheme: dark;
 }
 
 .toolButton {

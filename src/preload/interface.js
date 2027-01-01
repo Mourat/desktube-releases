@@ -234,6 +234,18 @@ export default {
   /** @param {string} id */
   showDownload: async (id) => await ipcRenderer.invoke(IpcChannels.DOWNLOAD_SHOW, id),
 
+  /**
+   * @param {string} name
+   * @param {Uint8Array} data
+   */
+  saveMusicFile: async (name, data) => await ipcRenderer.invoke(IpcChannels.MUSIC_FILE_SAVE, name, data),
+
+  /** @returns {Promise<string[]>} */
+  listMusicFiles: async () => await ipcRenderer.invoke(IpcChannels.MUSIC_FILES_LIST),
+
+  /** @param {string[]} names */
+  removeMusicFiles: async (names) => await ipcRenderer.invoke(IpcChannels.MUSIC_FILES_REMOVE, names),
+
   relaunch: () => {
     ipcRenderer.send(IpcChannels.RELAUNCH_REQUEST)
   },

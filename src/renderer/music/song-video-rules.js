@@ -1,8 +1,8 @@
 /** Which part of a song's video is loaded, and how the picture keeps up with the sound. See tests/song-video.test.mjs */
 
-/** In seconds: loaded before and after the place that is shown */
+/** In seconds: loaded before and after the place that is shown. A minute in 4K is more than the browser takes */
 const AHEAD = 30
-const BEHIND = 30
+const BEHIND = 10
 /** Such a difference between picture and sound is not seen */
 const EXACT = 0.04
 /** A larger one is not worth waiting for. A jump itself takes a part of a second */

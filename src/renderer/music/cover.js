@@ -1,5 +1,5 @@
 import { mainColor } from './cover-color'
-import { resizePicture } from './parse'
+import { coverAddress } from './offline'
 
 const COLOR_SIZE = 32
 
@@ -17,7 +17,7 @@ export const loadPixels = async (url) => createImageBitmap(await (await fetch(ur
 /** @param {string} picture @returns {Promise<string>} the hue and the saturation for hsl(), grey when there is no answer */
 export async function colorOfCover(picture) {
   try {
-    return colorOf(await loadPixels(resizePicture(picture, 60)))
+    return colorOf(await loadPixels(coverAddress(picture, 60)))
   } catch (error) {
     console.warn('No colour of the cover', error)
     return '0 0%'

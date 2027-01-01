@@ -20,13 +20,20 @@ const COVER_TIME = 5000
 export const clip = shallowReactive({
   /** The song that has one */
   id: '',
-  isShown: false
+  isShown: false,
+  /** The most lines that the user wants, for the next songs too. First as in the settings of the player */
+  wantedLines: 0,
+  /** What is loaded now */
+  lines: 0,
+  /** All that the video has, the largest first @type {number[]} */
+  qualities: []
 })
 export const hasClip = computed(() => !!song.value && clip.id === song.value.videoId)
 
 /** Nobody looks at a clip in a hidden tab, and it costs requests. `document.hidden` stays false there, so src/main/tabs.js tells it */
 export const isAppShown = ref(true)
 window.addEventListener('tab-shown', ({ detail }) => { isAppShown.value = detail })
+export const wantedLines = () => clip.wantedLines || Number.parseInt(store.getters.getDefaultQuality) || 720
 export const isClipGoing = computed(() => music.isPlaying && isAppShown.value)
 
 /** @type {Map<string, Promise<boolean>>} */

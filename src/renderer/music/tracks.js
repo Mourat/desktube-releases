@@ -4,6 +4,7 @@ import { getLocalVideoInfo } from '../helpers/api/local'
 import { getSabrData, hasAddresses, hasSabr } from '../helpers/player/sabr-start'
 import { createMediaSegmentIndex } from '../helpers/player/SabrManifestParser'
 import { createSabrSession, requestPiece } from '../helpers/player/SabrSchemePlugin'
+import { isRefused, SongError } from './sound'
 
 /** @typedef {{ info: object, poToken?: string, clientInfo?: object }} Source as `getLocalVideoInfo()` gives it */
 
@@ -11,8 +12,8 @@ import { createSabrSession, requestPiece } from '../helpers/player/SabrSchemePlu
 export async function getSource(id) {
   const source = await getLocalVideoInfo(id)
   const { playability_status: playability, basic_info: basic } = source.info
-  if (playability.status !== 'OK' || !(hasSabr(source.info) || hasAddresses(source.info))) { throw new Error(playability.reason ?? playability.status) }
-  if (basic.is_live) { throw new Error('A live stream has no end') }
+  if (playability.status !== 'OK' || !(hasSabr(source.info) || hasAddresses(source.info))) { throw new SongError(playability.reason ?? playability.status, isRefused(playability)) }
+  if (basic.is_live) { throw new SongError('A live stream has no end') }
   return source
 }
 

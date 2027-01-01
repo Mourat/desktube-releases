@@ -16,7 +16,7 @@ const TITLES = [
 const AUTHORS = ['Test Channel', 'A channel with quite a long name', 'Тестовый канал']
 const TEXTS = ['Nice!', 'A comment that is long enough to take a second line in the panel of a short.', 'First line<br>Second line<br><br>After an empty line', 'Комментарий на русском']
 
-export const files = Object.fromEntries(['wide.mp4', 'upright.mp4', 'sound.m4a'].map(name => {
+export const files = Object.fromEntries(['wide.mp4', 'upright.mp4', 'wide.webm', 'sound.m4a'].map(name => {
   return [name, readFileSync(new URL(`media/${name}`, import.meta.url))]
 }))
 
@@ -329,6 +329,8 @@ function playerAnswer(id) {
           const bitrate = process.env.OFFLINE_SPEED ? heavy : light
           return format(itag, file, { mimeType: 'video/mp4; codecs="avc1.64001f"', bitrate, averageBitrate: bitrate, fps: 12, qualityLabel: `${short}p`, ...size(short, long) })
         }),
+        // In red, so that the change is seen
+        ...process.env.OFFLINE_SPEED || isUpright(id) ? [] : [format(313, 'wide.webm', { mimeType: 'video/webm; codecs="vp9"', bitrate: 120_000, averageBitrate: 120_000, fps: 12, qualityLabel: '2160p', ...size(2160, 3840) })],
         format(140, 'sound.m4a', { mimeType: 'audio/mp4; codecs="mp4a.40.2"', bitrate: 32_000, averageBitrate: 32_000, audioQuality: 'AUDIO_QUALITY_MEDIUM', audioSampleRate: '44100', audioChannels: 2 })
       ]
     }
@@ -457,13 +459,20 @@ function comments(continuation) {
 /** The player asks for the parts of a file by the places of its `moov` and `sidx` boxes */
 export function source(name) {
   const file = files[name]
+  const url = `https://media.test/${name}?dur=60&expire=${Math.floor(Date.now() / 1000) + 21600}`
+  if (name.endsWith('.webm')) {
+    // The first thing before the pictures is the list of their places
+    const pictures = file.indexOf(Buffer.from('1f43b675', 'hex'))
+    const list = file.lastIndexOf(Buffer.from('1c53bb6b', 'hex'), pictures)
+    return { url, init: `0-${list - 1}`, index: `${list}-${pictures - 1}` }
+  }
   const places = {}
   for (let start = 0; !places.sidx; start += file.readUInt32BE(start)) {
     places[file.toString('latin1', start + 4, start + 8)] = [start, start + file.readUInt32BE(start) - 1]
   }
 
   return {
-    url: `https://media.test/${name}?dur=60&expire=${Math.floor(Date.now() / 1000) + 21600}`,
+    url,
     init: `0-${places.moov[1]}`,
     index: places.sidx.join('-')
   }

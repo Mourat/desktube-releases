@@ -5,6 +5,7 @@ import { computed, shallowReactive, watch } from 'vue'
 import i18n from '../i18n/index'
 import { showToast } from '../helpers/utils'
 import { getMix, getMoreSongs, getSongMix } from './api'
+import { isSaved } from './offline'
 import { resizePicture } from './parse'
 import { asSound, asVideo, nextIndex, shuffleAfter, unshuffle, withoutKnown } from './queue'
 import { findVideo } from './song-video'
@@ -141,9 +142,16 @@ function handleError(error) {
     return
   }
 
-  if (error instanceof SongError && !error.isBlocked && song.value.soundId) {
+  if (!error.isBlocked && song.value.soundId && (error instanceof SongError || isSaved(song.value.soundId))) {
     replace(song.value, asSound(song.value))
     open(music.index, music.position)
+    return
+  }
+
+  // Without the internet the list goes on with what is on the disk
+  const saved = error instanceof SongError ? -1 : music.songs.findIndex((one, index) => index > music.index && isSaved(one.soundId ?? one.videoId))
+  if (saved > 0) {
+    open(saved)
     return
   }
 

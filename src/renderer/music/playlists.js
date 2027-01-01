@@ -21,7 +21,8 @@ export async function loadPlaylists(videoId = ANY_VIDEO) {
     const playlist = kept.playlists[id] ??= newPlaylist(id)
     playlist.title = withoutMark(title)
   }
-  Object.keys(kept.playlists).filter(id => !known.some(({ playlistId }) => playlistId === id)).forEach(id => { delete kept.playlists[id] })
+  // What the user keeps for the time without the internet stays until they turn it off
+  Object.values(kept.playlists).filter(({ id, isOffline }) => !isOffline && !known.some(({ playlistId }) => playlistId === id)).forEach(({ id }) => { delete kept.playlists[id] })
   keepList()
   return new Set(known.filter(({ added }) => added).map(({ playlistId }) => playlistId))
 }
@@ -33,9 +34,17 @@ export async function loadPlaylistsOnce() {
   isListKnown = true
   try {
     await loadPlaylists()
+    await loadNewPlaylists()
   } catch (error) {
     isListKnown = false
     console.error('The playlists of music did not come', error)
+  }
+}
+
+/** Those that were made on another device: without their songs they have no cover. One after another, and only once */
+async function loadNewPlaylists() {
+  for (const { id, songs, checked } of Object.values(kept.playlists)) {
+    if (songs.length === 0 && !checked) { await loadPlaylist(id) }
   }
 }
 
@@ -73,6 +82,7 @@ export async function loadPlaylist(id) {
   const playlist = kept.playlists[id] ??= newPlaylist(id)
   playlist.songs = videos.map(songOf)
   playlist.title ||= withoutMark(page.title ?? '')
+  playlist.checked = Date.now()
   updateSongs()
 }
 
@@ -110,7 +120,7 @@ export async function newMusicPlaylist(name, song) {
   try {
     const id = await createPlaylist(withMark(name), song ? [song.videoId] : [])
     if (song) { keepSong(song) }
-    kept.playlists[id] = { ...newPlaylist(id), title: name.trim(), songs: song ? [kept.songs[song.videoId]] : [] }
+    kept.playlists[id] = { ...newPlaylist(id), title: name.trim(), songs: song ? [kept.songs[song.videoId]] : [], checked: Date.now() }
     keepList()
     showToast(t('App.Playlist created'))
     return id

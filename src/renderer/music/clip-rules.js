@@ -1,11 +1,14 @@
-/** Which songs have a real video. See tests/clip.test.mjs */
+/** Which songs have a real video, and in which quality. See tests/clip.test.mjs */
+
+import { qualityOf } from '../helpers/player/shown-quality.js'
 
 /** Bits for each pixel in a second. A cover that stands still needs next to nothing, moving pictures 0.6 and more */
 const MOVING_RATE = 0.25
 /** Of 255: how much two pictures of one video differ */
 const MOVING_CHANGE = 8
 
-const linesOf = ({ width, height }) => Math.min(width, height)
+/** @param {{ width: number, height: number }} format @returns {number} the number before the "p" */
+export const linesOf = ({ width, height }) => qualityOf(width, height)
 /** H.264 plays on every device without work for the processor */
 const picturesOf = (formats) => formats.filter(({ mimeType }) => mimeType.startsWith('video/mp4; codecs="avc1')).sort((a, b) => linesOf(a) - linesOf(b))
 
@@ -32,12 +35,26 @@ export function isMoving(pictures) {
 }
 
 /**
+ * H.264 ends at 1080 lines, VP9 goes on up to 4K
  * @template {{ mimeType: string, width: number, height: number }} T
  * @param {T[]} formats
- * @param {number} lines the most that the screen can show
+ * @returns {T[]} the smallest first
+ */
+export function clipFormats(formats) {
+  const pictures = picturesOf(formats)
+  const most = Math.max(0, ...pictures.map(linesOf))
+  // Not the ones in HDR
+  const large = formats.filter(format => /^video\/webm; codecs="vp(?:9"|09\.00)/.test(format.mimeType) && linesOf(format) > most)
+  return [...pictures, ...large.sort((a, b) => linesOf(a) - linesOf(b))]
+}
+
+/**
+ * @template {{ mimeType: string, width: number, height: number }} T
+ * @param {T[]} formats
+ * @param {number} lines the most that the user wants
  * @returns {T | undefined}
  */
 export function chooseClipFormat(formats, lines) {
-  const pictures = picturesOf(formats)
+  const pictures = clipFormats(formats)
   return pictures.findLast(picture => linesOf(picture) <= lines) ?? pictures[0]
 }

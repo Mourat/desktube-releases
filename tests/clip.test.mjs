@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { chooseClipFormat, hasRateOfMovement, isMoving } from '../src/renderer/music/clip-rules.js'
+import { chooseClipFormat, clipFormats, hasRateOfMovement, isMoving, linesOf } from '../src/renderer/music/clip-rules.js'
 
 const format = (lines, rate, codec = 'avc1.4d401e') => ({ mimeType: `video/mp4; codecs="${codec}"`, width: Math.round(lines * 16 / 9), height: lines, rate })
 
@@ -24,4 +24,11 @@ test('the quality of the video', () => {
   assert.equal(chooseClipFormat([format(1080, 1), format(360, 1), format(720, 1)], 720).height, 720)
   assert.equal(chooseClipFormat([{ ...format(1080, 1), width: 720, height: 1280 }], 720).height, 1280)
   assert.equal(chooseClipFormat([], 720), undefined)
+
+  const webm = (lines, codec) => ({ ...format(lines, 1), mimeType: `video/webm; codecs="${codec}"` })
+  const all = [webm(2160, 'vp9'), webm(2160, 'vp09.02.51.10.01.09.16.09.00'), webm(1080, 'vp9'), webm(1440, 'vp9'), format(1080, 1), format(720, 1)]
+  assert.deepEqual(clipFormats(all).map(linesOf), [720, 1080, 1440, 2160])
+  assert.match(chooseClipFormat(all, 1080).mimeType, /avc1/, 'plays without work for the processor')
+  assert.match(chooseClipFormat(all, 2160).mimeType, /"vp9"/)
+  assert.equal(linesOf({ width: 1920, height: 800 }), 1080, 'a film without its black bars')
 })

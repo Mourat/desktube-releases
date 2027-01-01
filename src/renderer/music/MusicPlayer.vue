@@ -10,7 +10,7 @@
         <img
           :key="song.picture"
           class="light"
-          :src="resizePicture(song.picture, 60)"
+          :src="coverAddress(song.picture, 60)"
           alt=""
         >
         <div class="stage">
@@ -25,7 +25,7 @@
               :key="song.picture"
               class="largeCover"
               :class="{ wide: song.picture.includes('i.ytimg.com'), isCovered: clip.isShown }"
-              :src="resizePicture(song.picture, 720)"
+              :src="coverAddress(song.picture, 720)"
               alt=""
             >
             <SongVideo
@@ -50,6 +50,22 @@
                 <FontAwesomeIcon :icon="['fas', isVideoOn ? 'images' : 'yt-music-video']" />
                 {{ isFinding || isVideoOn && !clip.isShown ? t('App.Video is loading') : isVideoOn ? t('App.Cover') : t('App.Video of the song') }}
               </button>
+              <select
+                v-if="clip.isShown && clip.qualities.length > 1"
+                class="toolPill quality"
+                :aria-label="t('App.Quality')"
+                :title="t('App.Quality')"
+                :value="clip.lines"
+                @change="clip.wantedLines = Number($event.target.value)"
+              >
+                <option
+                  v-for="lines in clip.qualities"
+                  :key="lines"
+                  :value="lines"
+                >
+                  {{ `${lines}p` }}
+                </option>
+              </select>
               <button
                 v-for="{ key, label, icon, act, isOn } in tools"
                 :key="key"
@@ -141,7 +157,7 @@
           @click="music.isOpen = !music.isOpen"
         >
           <img
-            :src="resizePicture(song.picture, 96)"
+            :src="coverAddress(song.picture, 96)"
             alt=""
           >
           <span class="texts">
@@ -216,7 +232,7 @@ import store from '../store/index'
 import { formatDurationAsTimestamp, showToast } from '../helpers/utils'
 import { openMenu, pageAddress, songToAdd } from './addresses'
 import { clip, hasClip, isAppShown, wantClip } from './clip'
-import { resizePicture } from './parse'
+import { coverAddress } from './offline'
 import {
   hasNext, isGoing, music, playAt, playMix, playNext, playPrevious, playVersion, seek, song, togglePlay, toggleRepeat, toggleShuffle
 } from './player'

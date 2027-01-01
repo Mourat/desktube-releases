@@ -11,12 +11,13 @@ import { getSabrData, getSabrFormats, hasAddresses, hasSabr } from '../helpers/p
 import { buildFormatId, createMediaSegmentIndex, MANIFEST_TYPE_SABR } from '../helpers/player/SabrManifestParser'
 import { createSabrSession, requestEarly, setupSabrScheme } from '../helpers/player/SabrSchemePlugin'
 import { loudnessGain, setGain } from '../helpers/player/sound'
+import { readSaved } from './offline'
 
 /**
  * YouTube takes the app for a robot. Private videos and those for adults have the same status
  * @param {{ status: string, reason?: string }} playability
  */
-const isRefused = ({ status, reason }) => status === 'LOGIN_REQUIRED' && !/your age|inappropriate|private/i.test(reason)
+export const isRefused = ({ status, reason }) => status === 'LOGIN_REQUIRED' && !/your age|inappropriate|private/i.test(reason)
 
 /** YouTube's addresses live for six hours */
 const KEPT_TIME = 3600_000
@@ -29,7 +30,7 @@ export class SongError extends Error {
   }
 }
 
-/** @typedef {{ uri: string, type: string, sabrData?: object, loudness?: number, source?: import('./tracks').Source }} Sound */
+/** @typedef {{ uri?: string, file?: Blob, type: string, sabrData?: object, loudness?: number, source?: import('./tracks').Source }} Sound */
 
 /** @type {Map<string, { time: number, sound: Promise<Sound> }>} */
 const prepared = new Map()
@@ -47,11 +48,14 @@ export function prepareSound(id) {
   return sound
 }
 
-/** What YouTube has said about a song that is ready to play @param {string} id */
+/** What YouTube has said about a song that is ready to play. Nothing for a saved one @param {string} id */
 export const getSource = async (id) => (await prepared.get(id)?.sound)?.source
 
 /** @returns {Promise<Sound>} */
 async function loadSound(id) {
+  const saved = await readSaved(id)
+  if (saved) { return { ...saved, type: 'audio/mp4' } }
+
   const { info, poToken, clientInfo } = await getLocalVideoInfo(id)
   const { status, reason } = info.playability_status
   if (status === 'OK' && hasAddresses(info)) {
@@ -92,6 +96,8 @@ const audio = document.createElement('audio')
 /** @type {shaka.Player | null} */
 let player = null
 let stream = null
+/** Of the saved file that plays */
+let address = ''
 let run = 0
 let isOpen = false
 const noSize = computed(() => 0)
@@ -146,11 +152,15 @@ export async function playSound(id, position = 0, wait = 0) {
   stream?.onReloadOnce(() => {
     if (current === run) { reportError(new Error('YouTube wants a new session')) }
   })
+  const before = address
+  address = sound.file ? URL.createObjectURL(sound.file) : ''
   try {
-    await loader.load(sound.uri, position, sound.type)
+    await loader.load(address || sound.uri, position, sound.type)
   } catch (error) {
     if (current !== run) { return false }
     throw error
+  } finally {
+    URL.revokeObjectURL(before)
   }
   if (current !== run) { return false }
 

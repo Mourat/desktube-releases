@@ -29,6 +29,7 @@ import contextMenu from 'electron-context-menu'
 import packageDetails from '../../package.json'
 import { handleOpenInExternalPlayer } from './externalPlayer'
 import { finishDownload, showDownload, startDownload, writeDownload } from './downloads'
+import { answerMusicFile, listMusicFiles, removeMusicFiles, saveMusicFile } from './musicFiles'
 import { generatePoToken } from './poTokenGenerator'
 import {
   allPageContents, freezeTabSession, getTabs, loadTabSession, pageContents, tabsOfPage, TabWindow, unfreezeTabSession
@@ -433,6 +434,8 @@ function runApp() {
         }
 
         const { host, pathname } = new URL(request.url)
+
+        if (host === 'bundle' && pathname.startsWith('/music-files/')) { return answerMusicFile(pathname.slice('/music-files/'.length)) }
 
         if (host !== 'bundle' || !ALLOWED_RENDERER_FILES.has(pathname)) {
           return new Response(null, {
@@ -1401,7 +1404,10 @@ function runApp() {
     [IpcChannels.DOWNLOAD_START, startDownload],
     [IpcChannels.DOWNLOAD_WRITE, writeDownload],
     [IpcChannels.DOWNLOAD_FINISH, finishDownload],
-    [IpcChannels.DOWNLOAD_SHOW, showDownload]
+    [IpcChannels.DOWNLOAD_SHOW, showDownload],
+    [IpcChannels.MUSIC_FILE_SAVE, saveMusicFile],
+    [IpcChannels.MUSIC_FILES_LIST, listMusicFiles],
+    [IpcChannels.MUSIC_FILES_REMOVE, removeMusicFiles]
   ]) {
     ipcMain.handle(channel, (event, ...args) => {
       if (isFreeTubeUrl(event.senderFrame.url)) { return handler(event.sender, ...args) }
