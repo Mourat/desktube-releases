@@ -4,7 +4,7 @@ import { parseLooseJSON } from 'bgutils-js/utils'
 
 import { SEARCH_CHAR_LIMIT } from '../../../constants'
 import store from '../../store/index'
-import { isRefused, loadWithAccount, unlockAddresses } from './account-video'
+import { isAccountFirst, isRefused, loadWithAccount, unlockAddresses } from './account-video'
 import { PlayerCache } from './PlayerCache'
 import {
   CHANNEL_HANDLE_REGEX,
@@ -736,7 +736,7 @@ export async function getLocalVideoInfo(id) {
   }
 
   let isFromAccount = false
-  if (store.getters.getPlayWithAccount && isRefused(playerResponse.data.playabilityStatus ?? {})) {
+  if (store.getters.getPlayWithAccount && (isAccountFirst() || isRefused(playerResponse.data.playabilityStatus ?? {}))) {
     const answer = await loadWithAccount(id, player.signature_timestamp)
     if (answer) {
       isFromAccount = true
