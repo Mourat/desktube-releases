@@ -4,7 +4,7 @@ import { parseLooseJSON } from 'bgutils-js/utils'
 
 import { SEARCH_CHAR_LIMIT } from '../../../constants'
 import store from '../../store/index'
-import { isAccountFirst, isRefused, loadWithAccount, unlockAddresses } from './account-video'
+import { isAccountAllowed, loadWithAccount, unlockAddresses } from './account-video'
 import { PlayerCache } from './PlayerCache'
 import {
   CHANNEL_HANDLE_REGEX,
@@ -657,28 +657,41 @@ export async function getLocalVideoInfo(id) {
     htmlExtracts.playerId
   )
 
-  // based on the videoId
+  // Who is signed in gets the video with the account: YouTube often takes the others for robots
+  const answer = store.getters.getPlayWithAccount && isAccountAllowed()
+    ? await loadWithAccount(id, player.signature_timestamp, noAdsParams)
+    : null
+  const isFromAccount = !!answer
+
+  // based on the videoId, and only for the session without the account
   let contentPoToken
 
-  try {
-    contentPoToken = await window.ftElectron.generatePoToken(
-      id,
-      JSON.stringify(htmlExtracts.session.context),
-      JSON.stringify(htmlExtracts.initialAttestationData),
-      JSON.stringify(htmlExtracts.ytConfig)
-    )
-
-    player.po_token = contentPoToken
-  } catch (error) {
-    console.error('Local API, poToken generation failed', error)
-    throw error
+  if (!isFromAccount) {
+    try {
+      contentPoToken = player.po_token = await window.ftElectron.generatePoToken(
+        id,
+        JSON.stringify(htmlExtracts.session.context),
+        JSON.stringify(htmlExtracts.initialAttestationData),
+        JSON.stringify(htmlExtracts.ytConfig)
+      )
+    } catch (error) {
+      console.error('Local API, poToken generation failed', error)
+      throw error
+    }
   }
 
   let playerResponse
   let nextResponse
   const context = htmlExtracts.session.context
 
-  if (!htmlExtracts.playerResponse && !htmlExtracts.nextResponse) {
+  if (isFromAccount) {
+    playerResponse = { data: answer }
+    responseTime = Date.now()
+    totalAdTimeMilliseconds = extractTotalAdTimeMilliseconds(answer)
+    nextResponse = htmlExtracts.nextResponse
+      ? { data: htmlExtracts.nextResponse }
+      : await htmlExtracts.session.actions.execute('/next', createWatchNextRequestBody(id))
+  } else if (!htmlExtracts.playerResponse && !htmlExtracts.nextResponse) {
     const combinedResponse = await htmlExtracts.session.actions.execute('/get_watch', {
       playerRequest: createPlayerRequestBody(id, player.signature_timestamp, contentPoToken),
       watchNextRequest: createWatchNextRequestBody(id)
@@ -713,7 +726,7 @@ export async function getLocalVideoInfo(id) {
     }
   }
 
-  if (noAdsParams && ['UNPLAYABLE', 'ERROR'].includes(playerResponse.data.playabilityStatus?.status)) {
+  if (!isFromAccount && noAdsParams && ['UNPLAYABLE', 'ERROR'].includes(playerResponse.data.playabilityStatus?.status)) {
     const params = noAdsParams
     noAdsParams = undefined
     const usual = await htmlExtracts.session.actions.execute('/player', createPlayerRequestBody(id, player.signature_timestamp, contentPoToken))
@@ -721,6 +734,7 @@ export async function getLocalVideoInfo(id) {
   }
 
   if (
+    !isFromAccount &&
     playerResponse?.data &&
     (playerResponse.data.videoDetails?.isLive ||
     playerResponse.data.videoDetails?.isPostLiveDvr) &&
@@ -733,19 +747,6 @@ export async function getLocalVideoInfo(id) {
     const mwebPlayerResponse = await htmlExtracts.session.actions.execute(`/player?$fields=${fields}`, mwebRequestBody)
 
     Object.assign(playerResponse.data, mwebPlayerResponse.data)
-  }
-
-  let isFromAccount = false
-  if (store.getters.getPlayWithAccount && (isAccountFirst() || isRefused(playerResponse.data.playabilityStatus ?? {}))) {
-    const answer = await loadWithAccount(id, player.signature_timestamp)
-    if (answer) {
-      isFromAccount = true
-      playerResponse = { data: answer }
-      responseTime = Date.now()
-      totalAdTimeMilliseconds = extractTotalAdTimeMilliseconds(answer)
-      // It belongs to the session without the account
-      contentPoToken = player.po_token = undefined
-    }
   }
 
   const cpn = Utils.generateRandomString(16)

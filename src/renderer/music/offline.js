@@ -3,12 +3,11 @@
  * blocks an address that asks for much at once. Only one tab does it, and a saved song is never asked for again.
  */
 
-import { buildSabrFormat } from 'googlevideo/utils'
 import { computed, ref, watch } from 'vue'
 
 import store from '../store/index'
 import { getAudioFormat, loadSound } from '../helpers/downloads'
-import { getSabrData, hasSabr } from '../helpers/player/sabr-start'
+import { getFiles, getSabrData, hasSabr } from '../helpers/player/sabr-start'
 import { keepList, kept } from './kept'
 import { compareFiles, nextTask, wantedSongs } from './offline-rules'
 import { resizePicture } from './parse'
@@ -60,14 +59,13 @@ async function loadSong(id, source) {
   const { info } = source
   const known = info.streaming_data.adaptive_formats
   // Its formats are in the same order
-  const sabrData = hasSabr(info) ? getSabrData(info, source.poToken, source.clientInfo) : null
-  const formats = sabrData?.formats ?? known.map(format => ({ ...buildSabrFormat(format), url: format.url }))
-  const sound = getAudioFormat(formats)
+  const media = hasSabr(info) ? getSabrData(info, source.poToken, source.clientInfo) : getFiles(info)
+  const sound = getAudioFormat(media.formats)
   if (!sound) { throw new SongError('No sound') }
 
-  const data = sabrData ? await loadSound(id, sabrData, sound) : await loadFile(sound.url)
+  const data = await loadSound(id, media, sound)
   if (data.length === 0 || (sound.contentLength && data.length !== sound.contentLength)) { throw new Error(`${data.length} of ${sound.contentLength} bytes came`) }
-  return { data, loudness: info.player_config?.audio_config?.loudness_db ?? known[formats.indexOf(sound)].loudness_db }
+  return { data, loudness: info.player_config?.audio_config?.loudness_db ?? known[media.formats.indexOf(sound)].loudness_db }
 }
 
 /** @param {string} url @returns {Promise<Uint8Array>} */
