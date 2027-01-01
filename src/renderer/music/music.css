@@ -216,21 +216,12 @@
   --side: 2;
 }
 
-.musicCover:is(.of7, .of8) {
-  --side: 4;
-}
-
 .musicCover.grid img {
   border-radius: 6px;
 }
 
-.musicCover.of6 img:first-child,
-.musicCover.of7 img:nth-child(-n + 3) {
+.musicCover.of6 img:first-child {
   grid-area: span 2 / span 2;
-}
-
-.musicCover.of8 img:first-child {
-  grid-area: span 3 / span 3;
 }
 
 .musicItem .playState {

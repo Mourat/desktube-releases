@@ -108,7 +108,7 @@ test('order of the queue', () => {
 test('the cover of a playlist has as many songs as squares can fill', () => {
   const songs = [...'abcdefghijkl']
   const shown = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12].map(count => coverOf(songs.slice(0, count)).length)
-  assert.deepEqual(shown, [1, 1, 1, 4, 4, 6, 7, 8, 9, 9])
+  assert.deepEqual(shown, [1, 1, 1, 4, 4, 6, 6, 6, 9, 9])
   assert.deepEqual(coverOf(['', undefined]), [])
 })
 
