@@ -1231,6 +1231,7 @@ App:
   Best match: "Best match"
   Clip autoplay: "Start the music video by itself"
   Clip does not load: "The music video did not load"
+  Clip refused: "YouTube does not give this music video. The song plays with its cover."
   Cover: Cover
   Create: "Create"
   Empty playlist: "No songs yet. Open the menu of a song and choose \"Add to a playlist\"."

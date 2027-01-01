@@ -90,7 +90,8 @@ async function learnVideo(item) {
     return ''
   })
   const known = { ...item, clipId }
-  replace(item, known)
+  // In one step: the button of the player would take a present song with another `clipId` for one that still has to be changed
+  replace(item, music.isVideo && item === song.value ? asVideo(known) : known)
   return known
 }
 
@@ -140,15 +141,17 @@ function handleError(error) {
     return
   }
 
-  if (error.isBlocked && refusals < REFUSED_WAITS.length) {
-    if (refusals === 0) { showToast(t('App.Music refused')) }
-    open(music.index, music.position, REFUSED_WAITS[refusals++])
+  // YouTube refuses single videos, above all to the addresses of a VPN. That is no block: the song itself plays
+  if (song.value.soundId && (error instanceof SongError || isSaved(song.value.soundId))) {
+    showToast(error instanceof SongError ? t('App.Clip refused') : t('App.Clip does not load'))
+    replace(song.value, asSound(song.value))
+    open(music.index, music.position)
     return
   }
 
-  if (!error.isBlocked && song.value.soundId && (error instanceof SongError || isSaved(song.value.soundId))) {
-    replace(song.value, asSound(song.value))
-    open(music.index, music.position)
+  if (error.isBlocked && refusals < REFUSED_WAITS.length) {
+    if (refusals === 0) { showToast(t('App.Music refused')) }
+    open(music.index, music.position, REFUSED_WAITS[refusals++])
     return
   }
 

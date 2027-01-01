@@ -237,7 +237,7 @@ import {
   hasNext, isGoing, music, playAt, playMix, playNext, playPrevious, playVersion, seek, song, togglePlay, toggleRepeat, toggleShuffle
 } from './player'
 import { findVideo } from './song-video'
-import { setVolume } from './sound'
+import { setVolume, SongError } from './sound'
 
 const SEEK_STEP = 10
 /** In milliseconds. Only the last place of a held arrow is asked for: every one costs a request */
@@ -365,7 +365,7 @@ async function toggleVideo() {
     wantClip()
   } catch (error) {
     console.warn('No video', current.videoId, error)
-    showToast(t('App.Clip does not load'))
+    showToast(error instanceof SongError ? t('App.Clip refused') : t('App.Clip does not load'))
   } finally {
     isFinding.value = false
   }
