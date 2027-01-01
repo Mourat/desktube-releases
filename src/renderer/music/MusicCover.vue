@@ -9,6 +9,8 @@
       :src="coverAddress(picture, shown.length > 1 ? size / 2 : size)"
       loading="lazy"
       alt=""
+      @error="$event.target.style.visibility = 'hidden'"
+      @load="$event.target.style.visibility = ''"
     >
     <FontAwesomeIcon
       v-if="shown.length === 0"
