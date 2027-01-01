@@ -968,8 +968,15 @@
   inset-inline: 0;
   padding-block: 48px calc(var(--music-bar) + 24px);
   padding-inline: 32px;
+
+  /* A press beside the buttons is for the video */
+  pointer-events: none;
   position: absolute;
   transition: opacity 0.3s;
+}
+
+.musicFull.isWhole.hasVideo .tools {
+  pointer-events: auto;
 }
 
 .musicFull.isIdle {

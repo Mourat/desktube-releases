@@ -14,8 +14,11 @@
           alt=""
         >
         <div class="stage">
+          <!-- The keyboard has the space bar and the button in the bar -->
+          <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events -->
           <div
             class="coverPlace"
+            @click="pressVideo"
             @dblclick="toggleWhole"
           >
             <img
@@ -375,6 +378,13 @@ function wake() {
   isIdle.value = false
   clearTimeout(idleTimer)
   if (isWhole.value) { idleTimer = setTimeout(() => { isIdle.value = true }, IDLE_AFTER) }
+}
+
+/** As in the player of videos */
+function pressVideo() {
+  if (!clip.isShown) { return }
+  togglePlay()
+  wake()
 }
 
 /** A new song tells its name, the buttons wait for the mouse (owner's wish) */
