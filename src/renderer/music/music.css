@@ -792,7 +792,7 @@
   inline-size: 100%;
 }
 
-.hasVideo .largeCover {
+.largeCover.isCovered {
   opacity: 0;
 }
 
@@ -925,9 +925,9 @@
 
 .musicFull.isWhole.hasVideo .now {
   background-image: linear-gradient(transparent, rgb(0 0 0 / 80%));
-  inset-block-end: var(--music-bar);
+  inset-block-end: 0;
   inset-inline: 0;
-  padding-block: 48px 24px;
+  padding-block: 48px calc(var(--music-bar) + 24px);
   padding-inline: 32px;
   position: absolute;
   transition: opacity 0.3s;
@@ -937,7 +937,8 @@
   cursor: none;
 }
 
-.musicFull.isIdle.hasVideo .now,
+.musicFull.isIdle.hasVideo:not(.isNamed) .now,
+.musicFull.isIdle.hasVideo .tools,
 .musicFull.isIdle.hasVideo + .musicBar {
   opacity: 0;
 }

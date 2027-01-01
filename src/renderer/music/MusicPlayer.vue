@@ -4,7 +4,7 @@
       <section
         v-if="music.isOpen"
         class="musicFull"
-        :class="{ hasVideo: clip.isShown, hasQueue: isQueueOpen, isWhole, isIdle: isWhole && isIdle }"
+        :class="{ hasVideo: clip.isShown || isWhole && isVideoOn, hasQueue: isQueueOpen, isWhole, isIdle: isWhole && isIdle, isNamed }"
         :aria-label="t('App.Player')"
       >
         <img
@@ -21,12 +21,12 @@
             <img
               :key="song.picture"
               class="largeCover"
-              :class="{ wide: song.picture.includes('i.ytimg.com') }"
+              :class="{ wide: song.picture.includes('i.ytimg.com'), isCovered: clip.isShown }"
               :src="resizePicture(song.picture, 720)"
               alt=""
             >
             <SongVideo
-              v-if="hasClip && clip.isWanted && isAppShown"
+              v-if="hasClip && music.isVideo && isAppShown"
               :id="song.videoId"
               :key="song.videoId"
             />
@@ -44,8 +44,8 @@
                 type="button"
                 @click="toggleVideo"
               >
-                <FontAwesomeIcon :icon="['fas', clip.isWanted ? 'images' : 'yt-music-video']" />
-                {{ isFinding || clip.isWanted && !clip.isShown ? t('App.Video is loading') : clip.isWanted ? t('App.Cover') : t('App.Video of the song') }}
+                <FontAwesomeIcon :icon="['fas', isVideoOn ? 'images' : 'yt-music-video']" />
+                {{ isFinding || isVideoOn && !clip.isShown ? t('App.Video is loading') : isVideoOn ? t('App.Cover') : t('App.Video of the song') }}
               </button>
               <button
                 v-for="{ key, label, icon, act, isOn } in tools"
@@ -224,6 +224,8 @@ const SEEK_STEP = 10
 /** In milliseconds. Only the last place of a held arrow is asked for: every one costs a request */
 const SEEK_PAUSE = 300
 const IDLE_AFTER = 3000
+/** So long the name of a new song stays over its video */
+const NAMED_FOR = 5000
 const VOLUME_NAME = 'music-volume'
 
 const { t } = useI18n()
@@ -319,11 +321,13 @@ function showMenu({ currentTarget }) {
 /* #region The cover, or the video of the song */
 
 const isFinding = ref(false)
+/** False for a song without a video: the next one may have one again */
+const isVideoOn = computed(() => music.isVideo && (music.isLoading || !!song.value?.clipId || hasClip.value))
 
 /** Another recording brings its own sound */
 async function toggleVideo() {
-  if (clip.isWanted) {
-    clip.isWanted = false
+  if (isVideoOn.value) {
+    music.isVideo = false
     return
   }
   if (isFinding.value) { return }
@@ -331,15 +335,13 @@ async function toggleVideo() {
   const current = song.value
   isFinding.value = true
   try {
-    const id = hasClip.value ? current.clipId ?? current.videoId : await findVideo(current)
+    const id = hasClip.value ? current.clipId || current.videoId : await findVideo(current)
     if (song.value !== current) { return }
     if (!id) {
       showToast(t('App.No video of the song'))
       return
     }
     if (id !== current.videoId && !await playVersion(id)) { return }
-    // A new song begins with its cover, see clip.js
-    await nextTick()
     clip.id = id
     wantClip()
   } catch (error) {
@@ -351,9 +353,9 @@ async function toggleVideo() {
 }
 
 // It starts by itself, see clip.js
-watch(() => clip.isWanted && song.value?.clipId && song.value.clipId !== song.value.videoId, (isOther) => {
+watch(() => music.isVideo && song.value?.clipId && song.value.clipId !== song.value.videoId, (isOther) => {
   if (!isOther) { return }
-  clip.isWanted = false
+  music.isVideo = false
   toggleVideo()
 })
 
@@ -374,6 +376,15 @@ function wake() {
   clearTimeout(idleTimer)
   if (isWhole.value) { idleTimer = setTimeout(() => { isIdle.value = true }, IDLE_AFTER) }
 }
+
+/** A new song tells its name, the buttons wait for the mouse (owner's wish) */
+const isNamed = ref(false)
+let nameTimer
+watch([() => song.value?.videoId, () => clip.isShown], ([, isShown]) => {
+  isNamed.value = true
+  clearTimeout(nameTimer)
+  if (isShown) { nameTimer = setTimeout(() => { isNamed.value = false }, NAMED_FOR) }
+})
 
 function handleFullscreen() {
   isWhole.value = !!document.fullscreenElement
@@ -422,6 +433,7 @@ onBeforeUnmount(() => {
   wideWindow.onchange = null
   clearTimeout(seekTimer)
   clearTimeout(idleTimer)
+  clearTimeout(nameTimer)
 })
 </script>
 
