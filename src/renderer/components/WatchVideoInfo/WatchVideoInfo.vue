@@ -218,6 +218,7 @@ import VoiceOver from '../VoiceOver/VoiceOver.vue'
 import store from '../../store'
 
 import { blockChannel, canBlockChannel, getLikeStatus, markNotInterested, setLikeStatus } from '../../helpers/api/account'
+import { forgetLikeStatuses, getKnownLikeStatus } from '../../helpers/api/like-status'
 import { getWatchedShare } from '../../helpers/player/watched-share'
 import { formatNumber, showToast } from '../../helpers/utils'
 
@@ -614,11 +615,14 @@ onBeforeUnmount(() => clearInterval(likeTimer))
 watch([signedIn, () => props.id], async ([isSignedIn, id], _before, onCleanup) => {
   let isGone = false
   onCleanup(() => { isGone = true })
-  likeStatus.value = 'INDIFFERENT'
-  canLikeItself = false
+  if (!isSignedIn) { forgetLikeStatuses() }
+  const known = getKnownLikeStatus(id)
+  likeStatus.value = known ?? 'INDIFFERENT'
+  canLikeItself = known === 'INDIFFERENT'
   if (!isSignedIn) { return }
 
   store.dispatch('loadAccountPlaylists')
+  if (known) { return }
   if (props.isShort) {
     // Not for a short that is only passed by: many requests make YouTube block the address
     await new Promise(resolve => setTimeout(resolve, 3000))
@@ -644,15 +648,16 @@ async function rate(status) {
   }
 
   canLikeItself = false
+  const { id } = props
   const from = likeStatus.value
   const to = from === status ? 'INDIFFERENT' : status
   likeStatus.value = to
 
   try {
-    await setLikeStatus(props.id, to)
+    await setLikeStatus(id, to)
   } catch (error) {
     console.error(error)
-    likeStatus.value = from
+    if (props.id === id) { likeStatus.value = from }
     showToast(t('App.Account error'))
   }
 }
