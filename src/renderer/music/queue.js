@@ -53,8 +53,11 @@ export function withoutKnown(known, songs) {
   return songs.filter(({ videoId }) => !ids.has(videoId) && ids.add(videoId))
 }
 
-/** A playlist shows its first four songs, always the same ones, so that it can be recognised (owner's wish) @param {string[]} pictures */
+/** As many squares as fill a square: a cover is never cut or stretched (owner's wish) */
+const COVER_SIZES = [9, 8, 7, 6, 4, 1]
+
+/** A playlist shows its first songs, always the same ones, so that it can be recognised @param {string[]} pictures */
 export function coverOf(pictures) {
   const known = pictures.filter(Boolean)
-  return known.slice(0, known.length < 4 ? 1 : 4)
+  return known.slice(0, COVER_SIZES.find(size => known.length >= size))
 }

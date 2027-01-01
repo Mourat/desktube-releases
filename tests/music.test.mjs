@@ -105,9 +105,10 @@ test('order of the queue', () => {
   assert.deepEqual(withoutKnown(songs, [songs[0], added, added]), [added])
 })
 
-test('a playlist shows its first four songs, and one picture when it has fewer', () => {
-  assert.deepEqual(coverOf(['a', 'b', 'c', 'd', 'e']), ['a', 'b', 'c', 'd'])
-  assert.deepEqual(coverOf(['a', 'b', 'c']), ['a'])
+test('the cover of a playlist has as many songs as squares can fill', () => {
+  const songs = [...'abcdefghijkl']
+  const shown = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12].map(count => coverOf(songs.slice(0, count)).length)
+  assert.deepEqual(shown, [1, 1, 1, 4, 4, 6, 7, 8, 9, 9])
   assert.deepEqual(coverOf(['', undefined]), [])
 })
 

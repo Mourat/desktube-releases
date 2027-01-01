@@ -1,7 +1,7 @@
 <template>
   <span
     class="musicCover"
-    :class="{ grid: shown.length > 1 }"
+    :class="shown.length > 1 && ['grid', `of${shown.length}`]"
   >
     <img
       v-for="(picture, index) in shown"
@@ -21,8 +21,8 @@
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { computed } from 'vue'
 
-import { coverOf } from './queue'
 import { resizePicture } from './parse'
+import { coverOf } from './queue'
 
 const props = defineProps({
   /** Of the songs in a playlist, or the one picture of anything else */
