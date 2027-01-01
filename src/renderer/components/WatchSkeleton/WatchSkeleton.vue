@@ -10,11 +10,11 @@
       :key="i"
       class="row"
     >
-      <span class="grey picture" />
+      <span class="shimmer picture" />
       <div class="lines">
-        <span class="grey line" />
-        <span class="grey line short" />
-        <span class="grey line shorter" />
+        <span class="shimmer line" />
+        <span class="shimmer line short" />
+        <span class="shimmer line shorter" />
       </div>
     </div>
   </div>
@@ -32,27 +32,27 @@
     </h1>
     <span
       v-else
-      class="grey title"
+      class="shimmer title"
     />
     <div class="row channel">
-      <span class="grey round avatar" />
+      <span class="shimmer round avatar" />
       <div class="lines name">
-        <span class="grey line" />
-        <span class="grey line short" />
+        <span class="shimmer line" />
+        <span class="shimmer line short" />
       </div>
-      <span class="grey pill" />
+      <span class="shimmer pill" />
       <span class="space" />
-      <span class="grey pill" />
-      <span class="grey pill" />
-      <span class="grey pill" />
+      <span class="shimmer pill" />
+      <span class="shimmer pill" />
+      <span class="shimmer pill" />
     </div>
     <div class="box">
       <p class="views">
         {{ views }}
       </p>
       <div class="lines">
-        <span class="grey line" />
-        <span class="grey line short" />
+        <span class="shimmer line" />
+        <span class="shimmer line short" />
       </div>
     </div>
   </div>

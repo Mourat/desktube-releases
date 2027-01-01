@@ -26,7 +26,6 @@
 - Shorts with the feed of your account.
 - SponsorBlock skips the sponsor parts inside videos. Other viewers have marked them.
 - Preview of a video under the mouse, picture-in-picture, light and dark theme.
-- A long press on a video prepares it in the background. It then starts at once.
 - Loud and quiet videos are brought to one volume.
 
 ### Music

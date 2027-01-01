@@ -61,7 +61,13 @@ export function answer(url, body, range) {
   if (hostname === 'media.test') { return media(files[pathname.slice(1)], range) }
 
   if (hostname === 'www.youtube.com') {
-    if (pathname.startsWith('/youtubei/v1/like/')) { return json({}) }
+    if (/\/like\/(?:like|dislike|removelike)$/.test(pathname)) {
+      const status = { like: 'LIKE', dislike: 'DISLIKE', removelike: 'INDIFFERENT' }[pathname.split('/').at(-1)]
+      const { videoId } = JSON.parse(body).target
+      console.log('rated', videoId, status)
+      RATINGS.set(videoId, status)
+      return json({})
+    }
     // The sign-in: it gives a code and then waits for ever
     if (pathname === '/tv') { return { body: '<script id="base-js" src="/tv.js"></script>' } }
     if (pathname === '/tv.js') { return { body: 'clientId:"offline",secret:"offline"' } }
@@ -248,9 +254,13 @@ function accountSequence(continuation = '0') {
   return { entries: [AD, ...ids.map(number => ({ command: { reelWatchEndpoint: { videoId: shortId(number) } } }))], continuation: String(page + 1) }
 }
 
+/** Only the answer about a short tells how the user rated it, as with the real one */
+const RATINGS = new Map()
+
 function shortMenu(id) {
   const feedbackEndpoint = { feedbackToken: `not-interested-${id}` }
-  return { overlay: { items: [{ compactLinkRenderer: { icon: { iconType: 'NOT_INTERESTED' }, serviceEndpoint: { commandExecutorCommand: { commands: [{ feedbackEndpoint }] } } } }] } }
+  const likeButton = { likeButtonRenderer: { target: { videoId: id }, likeStatus: RATINGS.get(id) ?? 'INDIFFERENT' } }
+  return { likeButton, overlay: { items: [{ compactLinkRenderer: { icon: { iconType: 'NOT_INTERESTED' }, serviceEndpoint: { commandExecutorCommand: { commands: [{ feedbackEndpoint }] } } } }] } }
 }
 
 // --- YouTube's site: the video, its comments and the search

@@ -972,6 +972,30 @@
   color: #0f0f0f;
 }
 
+/* Over the button that opens it */
+.lightPanel {
+  background-color: #282828;
+  border: 0;
+  border-radius: 12px;
+  color: inherit;
+  inline-size: 340px;
+  inset: auto;
+  margin-block-end: 8px;
+  padding-block: 8px;
+  padding-inline: 16px;
+  position-area: block-start;
+  position-try-fallbacks: --light-panel-left;
+}
+
+@position-try --light-panel-left {
+  position-area: block-start span-inline-start;
+}
+
+.lightPanel .pure-material-slider {
+  inline-size: 100%;
+  margin: 0;
+}
+
 /* In the gap before the queue, or at the edge when the queue is hidden */
 .queueButton {
   inset-block-start: calc(50% + 28px - var(--music-bar) / 2);

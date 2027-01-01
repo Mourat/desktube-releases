@@ -26,7 +26,6 @@
 - Les Shorts avec le fil de votre compte.
 - SponsorBlock saute les passages sponsorisés dans les vidéos. D’autres spectateurs les ont signalés.
 - Aperçu d’une vidéo sous la souris, image dans l’image, thème clair et sombre.
-- Un appui long sur une vidéo la prépare en arrière-plan. Elle démarre ensuite aussitôt.
 - Les vidéos trop fortes ou trop faibles sont ramenées au même volume.
 
 ### Musique

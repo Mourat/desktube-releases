@@ -9,6 +9,7 @@
         :aria-label="t('App.Player')"
       >
         <img
+          v-if="lightPower > 0"
           :key="song.picture"
           class="light"
           :src="coverAddress(song.picture, 60)"
@@ -86,6 +87,22 @@
               >
                 <FontAwesomeIcon :icon="['fas', icon]" />
               </button>
+              <button
+                class="toolButton"
+                type="button"
+                popovertarget="musicLight"
+                :aria-label="t('App.Music light')"
+                :title="t('App.Music light')"
+              >
+                <FontAwesomeIcon :icon="['fas', 'lightbulb']" />
+              </button>
+              <div
+                id="musicLight"
+                class="lightPanel"
+                popover
+              >
+                <LightSettings is-music />
+              </div>
             </div>
           </div>
         </div>
@@ -244,6 +261,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import AmbientLight from '../components/AmbientLight/AmbientLight.vue'
+import LightSettings from '../components/LightSettings/LightSettings.vue'
 import MusicItem from './MusicItem.vue'
 import PlaylistSheet from './PlaylistSheet.vue'
 import SongMenu from './SongMenu.vue'
@@ -326,7 +344,7 @@ wideWindow.onchange = ({ matches }) => { isQueueOpen.value = matches }
 const queueLabel = computed(() => isQueueOpen.value ? t('App.Hide songs') : t('App.Show songs'))
 const queue = useTemplateRef('queue')
 const songVideo = useTemplateRef('songVideo')
-const lightPower = computed(() => store.getters.getAmbientLight / 100)
+const lightPower = computed(() => store.getters.getMusicLightOn ? store.getters.getMusicLight / 100 : 0)
 const openLabel = computed(() => music.isOpen ? t('App.Close player') : t('App.Open player'))
 
 const mainButtons = computed(() => [

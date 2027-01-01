@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 
+import { askForVideo } from './api/asked-videos'
 import { getLocalVideoInfo } from './api/local'
-import { getPreloadedShort, preloadShort } from './api/shorts'
 
 /** The choice stays for the next previews */
 export const previewHasSound = ref(false)
@@ -16,8 +16,7 @@ let refusedUntil = 0
  */
 export async function loadPreview(id) {
   if (Date.now() < refusedUntil) { return null }
-  if (!getPreloadedShort(id)) { preloadShort(id, getLocalVideoInfo) }
-  const { info, isFromAccount, adEndTimeUnixMs = 0 } = await getPreloadedShort(id)
+  const { info, isFromAccount, adEndTimeUnixMs = 0 } = await askForVideo(id, getLocalVideoInfo)
 
   const { status, reason } = info.playability_status
   // The same when the account had to ask: it is not for every card under the pointer

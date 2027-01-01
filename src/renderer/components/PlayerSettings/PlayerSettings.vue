@@ -91,15 +91,8 @@
           value-extension="%"
           @change="updateAutoLikePercent"
         />
-        <FtSlider
-          :label="t('App.Ambient light')"
-          :default-value="ambientLight"
-          :min-value="0"
-          :max-value="100"
-          :step="5"
-          value-extension="%"
-          @change="updateAmbientLight"
-        />
+        <LightSettings />
+        <LightSettings is-music />
         <FtToggleSwitch
           :label="t('App.Video previews')"
           :compact="true"
@@ -304,6 +297,7 @@ import { useI18n } from 'vue-i18n'
 import FtSettingsSection from '../FtSettingsSection/FtSettingsSection.vue'
 import FtSelect from '../FtSelect/FtSelect.vue'
 import FtToggleSwitch from '../FtToggleSwitch/FtToggleSwitch.vue'
+import LightSettings from '../LightSettings/LightSettings.vue'
 import FtSlider from '../FtSlider/FtSlider.vue'
 import FtFlexBox from '../ft-flex-box/ft-flex-box.vue'
 import FtButton from '../FtButton/FtButton.vue'
@@ -402,14 +396,6 @@ function updateAutoLike(value) {
 }
 
 const autoLikePercent = computed(() => store.getters.getAutoLikePercent)
-
-/** @type {import('vue').ComputedRef<number>} */
-const ambientLight = computed(() => store.getters.getAmbientLight)
-
-/** @param {number} value */
-function updateAmbientLight(value) {
-  store.dispatch('updateAmbientLight', value)
-}
 
 /** @param {number} value */
 function updateAutoLikePercent(value) {

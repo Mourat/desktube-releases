@@ -16,10 +16,9 @@
       ref="shortsNavigation"
       :channel-id="channelId"
       :has-message="!isLoading && (isUpcoming || !!errorMessage)"
-      @preload="preloadShort"
     />
     <ft-loader
-      v-if="isLoading"
+      v-if="isLoading && !isShort"
       :fullscreen="true"
     />
     <div
@@ -164,6 +163,7 @@
         :title="knownVideo.title"
         :views="knownVideo.views"
       />
+      <ShortSkeleton v-if="isLoading && isShort" />
       <watch-video-info
         v-if="!isLoading"
         :id="videoId"
@@ -176,6 +176,7 @@
         :premiere-date="premiereDate"
         :subscription-count-text="channelSubscriptionCountText"
         :like-count="videoLikeCount"
+        :counts-pending="countsPending"
         :dislike-count="videoDislikeCount"
         :view-count="videoViewCount"
         :get-timestamp="getTimestamp"

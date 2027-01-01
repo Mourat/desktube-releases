@@ -161,8 +161,11 @@ const state = {
   autoplayPlaylists: true,
   autoLike: false,
   autoLikePercent: 70,
-  /** In percent, 0 is off */
+  /** In percent */
   ambientLight: 50,
+  ambientLightOn: true,
+  musicLight: 50,
+  musicLightOn: true,
   playWithAccount: true,
   autoplayShorts: false,
   autoplayVideos: true,

@@ -61,7 +61,7 @@ test('shorts of a hidden channel are left out in both directions, except those t
   assert.equal(await app.getNearShort('a', 1, {}, hidden), 'b')
 
   // The channel is known only after the short has loaded
-  await app.preloadShort('b', load)
+  app.setShortChannel('b', 'bad')
   assert.equal(await app.getNearShort('a', 1, {}, hidden), 'c')
   assert.equal(await app.getNearShort('c', -1, {}, hidden), 'a')
   app.setShortChannel('d', 'bad')
