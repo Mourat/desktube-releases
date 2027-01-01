@@ -336,6 +336,15 @@ $grid-mode-grab-bar-padding: 1em;
       'grabBar thumbnail info' auto /
       auto auto 1fr;
 
+    // In a narrow window the picture gets smaller, it must not be cut
+    &.recommendation {
+      grid-template-columns: auto minmax(0, 276px) minmax(160px, 1fr);
+
+      .thumbnailImage {
+        inline-size: 100%;
+      }
+    }
+
     @include is-sidebar-item {
       .videoThumbnail {
         margin-inline-end: 8px;

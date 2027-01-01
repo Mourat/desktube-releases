@@ -252,6 +252,9 @@ const router = createRouter({
     }
   ],
   scrollBehavior(to, from, savedPosition) {
+    // The page of a video has its full height at once, and what is known about it stands at the top
+    if (savedPosition === null && to.path.startsWith('/watch/')) { return { left: 0, top: 0 } }
+
     return new Promise((resolve, reject) => {
       setTimeout(() => {
         if (savedPosition !== null) {

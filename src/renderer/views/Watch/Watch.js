@@ -12,6 +12,7 @@ import CommentSection from '../../components/CommentSection/CommentSection.vue'
 import WatchVideoLiveChat from '../../components/WatchVideoLiveChat/WatchVideoLiveChat.vue'
 import WatchVideoPlaylist from '../../components/WatchVideoPlaylist/WatchVideoPlaylist.vue'
 import WatchVideoRecommendations from '../../components/WatchVideoRecommendations/WatchVideoRecommendations.vue'
+import WatchSkeleton from '../../components/WatchSkeleton/WatchSkeleton.vue'
 import ShortsPanel from '../../components/ShortsPanel/ShortsPanel.vue'
 import { slidePanel } from '../../components/ShortsPanel/slide'
 import ShortsNavigation from '../../components/ShortsNavigation/ShortsNavigation.vue'
@@ -37,6 +38,7 @@ import {
 } from '../../helpers/api/local'
 import { subscribersOf } from '../../helpers/api/owner'
 import { preloadShort, takePreloadedShort } from '../../helpers/api/shorts'
+import { getKnownVideo } from '../../helpers/known-videos'
 import { takePreparedVideo } from '../../helpers/prepare-video'
 import { isConnectionLost, networkIsBack, noteFailure } from '../../helpers/player/connection-loss'
 import { getSabrData, getSabrFormats, hasSabr } from '../../helpers/player/sabr-start'
@@ -81,6 +83,7 @@ export default defineComponent({
     'watch-video-recommendations': WatchVideoRecommendations,
     ShortsNavigation,
     ShortsPanel,
+    WatchSkeleton,
     'ft-age-restricted': FtAgeRestricted
   },
   beforeRouteLeave: async function (to, from, next) {
@@ -269,6 +272,13 @@ export default defineComponent({
       return this.$store.getters.getHideVideoLikesAndDislikes
     },
     /** The line above the description, for example "1.2M views  Dec 25, 2026" */
+    knownVideo: function () {
+      return getKnownVideo(this.videoId)
+    },
+    /** Under the player until it has a picture of its own */
+    knownPictureStyle: function () {
+      return this.isShort || this.videoPlayerLoaded ? null : { '--known-picture': `url("${this.knownVideo.picture}")` }
+    },
     videoMetrics: function () {
       const locales = getLocalesWithFallback(this.currentLocale)
       const date = this.videoPublished ? new Intl.DateTimeFormat(locales, { dateStyle: 'medium' }).format(this.videoPublished) : ''

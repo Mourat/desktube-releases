@@ -4,7 +4,7 @@
     class="videoLayout"
     :class="{
       isLoading,
-      useTheatreMode: useTheatreMode && !isLoading,
+      useTheatreMode,
       noSidebar: !theatrePossible,
       shorts: isShort,
       panelOpen: shortsPanel !== null
@@ -27,6 +27,11 @@
       class="videoArea"
     >
       <div class="videoAreaMargin">
+        <div
+          v-if="isLoading && !isShort"
+          class="videoPlayer knownPicture"
+          :style="knownPictureStyle"
+        />
         <ft-shaka-video-player
           v-if="!isLoading && (!isUpcoming || playabilityStatus === 'OK') && !errorMessage"
           ref="player"
@@ -60,6 +65,7 @@
           :can-translate="canTranslate"
           :current-playback-rate="currentPlaybackRate"
           :delay-load-until-unix="adEndTimeUnixMs"
+          :style="knownPictureStyle"
           :next-videos="endScreenVideos"
           class="videoPlayer"
           @error="handlePlayerError"
@@ -147,6 +153,11 @@
       v-if="!thumbnailOnly && (isFamilyFriendly || !showFamilyFriendlyOnly)"
       class="infoArea"
     >
+      <WatchSkeleton
+        v-if="isLoading && !isShort"
+        :title="knownVideo.title"
+        :views="knownVideo.views"
+      />
       <watch-video-info
         v-if="!isLoading"
         :id="videoId"
@@ -293,7 +304,6 @@
       />
       <watch-video-playlist
         v-if="watchingPlaylist"
-        v-show="!isLoading"
         ref="watchVideoPlaylist"
         :watch-view-loading="isLoading"
         :playlist-id="playlistId"
@@ -303,6 +313,10 @@
         class="watchVideoSideBar watchVideoPlaylist"
         :class="{ theatrePlaylist: useTheatreMode }"
         @pause-player="pausePlayer"
+      />
+      <WatchSkeleton
+        v-if="isLoading && !thumbnailOnly && !hideRecommendedVideos"
+        is-list
       />
       <watch-video-recommendations
         v-if="!isLoading && !thumbnailOnly && !hideRecommendedVideos"

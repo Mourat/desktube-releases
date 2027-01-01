@@ -1,0 +1,112 @@
+.grey {
+  animation: shimmer 1.6s linear infinite;
+  background: linear-gradient(100deg, var(--tonal-color) 35%, var(--tonal-hover-color) 50%, var(--tonal-color) 65%) 100% 0 / 300% 100%;
+  border-radius: 6px;
+  display: block;
+}
+
+@keyframes shimmer {
+  to { background-position-x: 0%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grey {
+    animation: none;
+  }
+}
+
+.round {
+  border-radius: 50%;
+  flex: none;
+}
+
+.pill {
+  block-size: 36px;
+  border-radius: 18px;
+  flex: none;
+  inline-size: 110px;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  margin: 0;
+  min-block-size: 28px;
+  overflow-wrap: break-word;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.channel {
+  align-items: center;
+  margin-block: 12px;
+  overflow: hidden;
+}
+
+.avatar {
+  block-size: 40px;
+  inline-size: 40px;
+}
+
+.lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.name {
+  flex: none;
+  inline-size: 120px;
+  margin-inline: 4px 12px;
+}
+
+.line {
+  block-size: 14px;
+}
+
+.short {
+  inline-size: 60%;
+}
+
+.shorter {
+  inline-size: 40%;
+}
+
+.space {
+  flex: 1;
+}
+
+.box {
+  background-color: var(--tonal-color);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.views {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  margin-block: 0 8px;
+  min-block-size: 20px;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+/* The same widths as a card in this place, see _ft-list-item.scss */
+.list .row {
+  display: grid;
+  grid-template-columns: minmax(0, 268px) minmax(160px, 1fr);
+}
+
+.picture {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+}
