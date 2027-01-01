@@ -558,6 +558,12 @@ function buildSessionFromYtConfig(ytConfig, fetchFunc) {
 }
 
 /**
+ * With it YouTube chooses no ads for a video, and so its server does not hold the video back for as long as they would take.
+ * From uBlock Origin (uAssets, filters/quick-fixes.txt), look there when the wait is back. Undefined once YouTube refuses it.
+ */
+let noAdsParams = 'eAFgAQ'
+
+/**
  * @param {string} videoId
  * @param {number} signatureTimestamp
  * @param {string} poToken
@@ -566,6 +572,7 @@ function buildSessionFromYtConfig(ytConfig, fetchFunc) {
 function createPlayerRequestBody(videoId, signatureTimestamp, poToken, clientOverride) {
   return {
     videoId,
+    params: noAdsParams,
     racyCheckOk: true,
     contentCheckOk: true,
     playbackContext: {
@@ -704,6 +711,13 @@ export async function getLocalVideoInfo(id) {
       const requestBody = createWatchNextRequestBody(id)
       nextResponse = await htmlExtracts.session.actions.execute('/next', requestBody)
     }
+  }
+
+  if (noAdsParams && ['UNPLAYABLE', 'ERROR'].includes(playerResponse.data.playabilityStatus?.status)) {
+    const params = noAdsParams
+    noAdsParams = undefined
+    const usual = await htmlExtracts.session.actions.execute('/player', createPlayerRequestBody(id, player.signature_timestamp, contentPoToken))
+    if (usual.data.playabilityStatus?.status === 'OK') { playerResponse = usual } else { noAdsParams = params }
   }
 
   if (
