@@ -166,6 +166,8 @@ export class TabWindow {
   #closedTabs = []
   /** The last one that was not the music @type {Tab | null} */
   #pageTab = null
+  /** The last one with music, in any window @type {Tab | null} */
+  static #musicTab = null
   #fullScreenPage = false
 
   /**
@@ -239,8 +241,8 @@ export class TabWindow {
    * @param {number} [options.index]
    */
   open({ url = this.homeUrl, title = '', background = false, restored = false, index } = {}) {
-    // The music has one tab in the whole app
-    if (isMusic(url) && TabWindow.#showMusic(url)) { return null }
+    // "Music" in the menu leads back to what is open. A new tab of music comes from a link, as in a browser
+    if (!background && !restored && new URL(url).hash === '#/music' && TabWindow.#showMusic()) { return null }
 
     /** @type {Tab} */
     const tab = { id: nextTabId++, url, title, restored, view: null, shown: false, playWhenShown: false, playing: false }
@@ -259,21 +261,15 @@ export class TabWindow {
     return tab
   }
 
-  /**
-   * @param {string} url the address of the whole section only leads to the tab, as it is
-   * @returns {boolean} false: no window has it
-   */
-  static #showMusic(url) {
-    for (const tabWindow of tabWindows.values()) {
-      const tab = tabWindow.tabs.find(tab => isMusic(tab.url))
-      if (!tab) { continue }
+  /** @returns {boolean} false: no window has a tab with music */
+  static #showMusic() {
+    const found = [...tabWindows.values()].flatMap(tabWindow => tabWindow.tabs.filter(tab => isMusic(tab.url)).map(tab => ({ tabWindow, tab })))
+    const { tabWindow, tab } = found.find(({ tab }) => tab.playing) ?? found.find(({ tab }) => tab === TabWindow.#musicTab) ?? found[0] ?? {}
+    if (!tab) { return false }
 
-      if (new URL(url).hash !== '#/music') { tabWindow.#go(tab, url) }
-      if (!tabWindow.window.isFocused()) { tabWindow.window.show() }
-      tabWindow.activate(tab)
-      return true
-    }
-    return false
+    if (!tabWindow.window.isFocused()) { tabWindow.window.show() }
+    tabWindow.activate(tab)
+    return true
   }
 
   /**
@@ -302,7 +298,7 @@ export class TabWindow {
   activate(tab) {
     if (!tab) { return }
 
-    if (!isMusic(tab.url)) { this.#pageTab = tab }
+    if (isMusic(tab.url)) { TabWindow.#musicTab = tab } else { this.#pageTab = tab }
 
     if (!tab.view) { this.#createView(tab) }
 

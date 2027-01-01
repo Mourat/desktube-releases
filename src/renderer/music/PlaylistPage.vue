@@ -31,6 +31,8 @@ import FtLoader from '../components/FtLoader/FtLoader.vue'
 import MusicHeader from './MusicHeader.vue'
 import MusicShelf from './MusicShelf.vue'
 
+import store from '../store/index'
+
 import { kept } from './kept'
 import { isGoing, music, playSongs, song, togglePlay } from './player'
 import { loadPlaylist, songsOf } from './playlists'
@@ -46,6 +48,7 @@ const { t } = useI18n()
 
 const playlist = computed(() => kept.playlists[props.id])
 const songs = computed(() => playlist.value ? songsOf(playlist.value) : [])
+watch(() => playlist.value?.title || t('App.Music'), title => store.commit('setAppTitle', title), { immediate: true })
 const isLoading = ref(false)
 const error = ref('')
 

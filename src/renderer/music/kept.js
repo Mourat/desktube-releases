@@ -18,6 +18,11 @@ export function keepList() {
   localStorage.setItem(NAME, JSON.stringify({ playlists, songs }))
 }
 
+// Another tab with music changed them
+addEventListener('storage', ({ key }) => {
+  if (key === NAME) { Object.assign(kept, read()) }
+})
+
 /** A song that is in no playlist any more is forgotten */
 export function updateSongs() {
   const used = new Set(Object.values(kept.playlists).flatMap(({ songs }) => songs.map(({ videoId }) => videoId)))

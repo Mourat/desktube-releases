@@ -268,7 +268,7 @@ const { push } = router
 
 const isMusic = (path) => /^\/music(?:\/|$)/.test(path)
 
-// The settings must not take the place of a video, and the music has a tab of its own. Not a guard: that would also catch the way back
+// The settings must not take the place of a video, and the music has tabs of its own. Not a guard: that would also catch the way back
 router.push = (to) => {
   const { path, href } = router.resolve(to)
   const isOtherPart = router.currentRoute.value.matched.length > 0 && isMusic(path) !== isMusic(router.currentRoute.value.path)

@@ -58,6 +58,8 @@ export function useMusicPage(props) {
     if (current === run) { isLoading.value = false }
   }
   watch(props, load, { immediate: true })
+  // The tabs of the music have different names
+  watch(() => props.query || page.value?.header?.title || t('App.Music'), title => store.commit('setAppTitle', title), { immediate: true })
 
   /** The page takes the colour of the song that was found (owner's wish) @param {import('./parse').Song | null} song */
   async function tint(song) {

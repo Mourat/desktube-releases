@@ -81,7 +81,6 @@ export const songsOf = (playlist) => playlist.songs.map(song => ({ ...song, play
 
 /** @param {string} id @param {import('./parse').Song} song @param {boolean} added */
 export async function changePlaylist(id, song, added) {
-  const playlist = kept.playlists[id]
   try {
     await setInPlaylist(id, song.videoId, added)
   } catch (error) {
@@ -89,6 +88,8 @@ export async function changePlaylist(id, song, added) {
     showToast(t('App.Account error'))
     return false
   }
+  // Not before the answer: another tab may replace the list, see kept.js
+  const playlist = kept.playlists[id]
   if (added) {
     keepSong(song)
     playlist.songs.push(kept.songs[song.videoId])

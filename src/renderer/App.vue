@@ -100,7 +100,7 @@ const { locale, t } = useI18n()
 /** @type {import('vue').ComputedRef<boolean>} */
 const isAnyPromptOpen = computed(() => store.getters.isAnyPromptOpen)
 
-/** The music has a tab of its own, see the router */
+/** The music has tabs of its own, see the router */
 const isMusic = computed(() => route.path.startsWith('/music'))
 
 /** @type {import('vue').ComputedRef<boolean>} */
@@ -418,7 +418,8 @@ const windowTitle = computed(() => {
     !routePath.startsWith('/watch/') &&
     !routePath.startsWith('/hashtag/') &&
     !routePath.startsWith('/playlist/') &&
-    !routePath.startsWith('/search/')
+    !routePath.startsWith('/search/') &&
+    !routePath.startsWith('/music')
   ) {
     return translateWindowTitle(route.meta.title) ?? ''
   } else {
