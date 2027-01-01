@@ -91,7 +91,7 @@
           :title="queueLabel"
           @click="isQueueOpen = !isQueueOpen"
         >
-          <FontAwesomeIcon :icon="['fas', isQueueOpen ? 'angle-right' : 'angle-left']" />
+          <FontAwesomeIcon :icon="['fas', 'angle-right']" />
         </button>
         <aside
           id="musicQueue"
@@ -434,7 +434,7 @@ function handleFullscreen() {
 /* #endregion */
 
 // The song that plays is in sight
-watch([() => music.isOpen, () => music.index, isQueueOpen], async ([isOpen]) => {
+watch([() => music.isOpen, () => music.index], async ([isOpen]) => {
   if (!isOpen) {
     if (document.fullscreenElement) { document.exitFullscreen() }
     return

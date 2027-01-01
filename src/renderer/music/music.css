@@ -776,7 +776,16 @@
 
 /* #region The large player. It is dark in every theme, as in YouTube Music */
 
+/* 1 with the queue, 0 without. Only this number is animated, so the window can change its size without delay */
+@property --queue-open {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 .musicFull {
+  --queue: clamp(320px, 32vi, 480px);
+  --queue-open: 0;
   --menu-color: #212121;
   --outline-color: #fff3;
   --primary-text-color: #fff;
@@ -789,21 +798,21 @@
   color: #fff;
   display: grid;
   gap: 56px;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) calc(var(--queue) * var(--queue-open));
   inset-block: 56px calc(var(--music-bar) + var(--music-nav));
   inset-inline: 0;
-  overflow: hidden;
+
+  /* Not "hidden": that would be scrolled to a queue that is still outside */
+  overflow: clip;
   padding-block: 32px;
-  padding-inline: 56px;
+  padding-inline: calc(56px - 24px * var(--queue-open)) calc(32px * var(--queue-open));
   position: fixed;
+  transition: --queue-open 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 5;
 }
 
 .musicFull.hasQueue {
-  --queue: clamp(320px, 32vi, 480px);
-
-  grid-template-columns: minmax(0, 1fr) var(--queue);
-  padding-inline: 32px;
+  --queue-open: 1;
 }
 
 .musicFull .light {
@@ -944,29 +953,33 @@
 /* In the gap before the queue, or at the edge when the queue is hidden */
 .queueButton {
   inset-block-start: 50%;
-  inset-inline-end: 8px;
+  inset-inline-end: calc(8px + (var(--queue) + 32px) * var(--queue-open));
   position: absolute;
   transform: translateY(-50%);
   z-index: 1;
+}
+
+.queueButton svg {
+  rotate: calc(180deg * (1 - var(--queue-open)));
 }
 
 .queueButton:dir(rtl) {
   transform: translateY(-50%) scaleX(-1);
 }
 
-.musicFull.hasQueue .queueButton {
-  inset-inline-end: calc(var(--queue) + 40px);
+.queue {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  inline-size: var(--queue);
+  min-block-size: 0;
+  opacity: var(--queue-open);
+  position: relative;
+  transition: visibility 0.3s;
 }
 
 .musicFull:not(.hasQueue) .queue {
-  display: none;
-}
-
-.queue {
-  display: flex;
-  flex-direction: column;
-  min-block-size: 0;
-  position: relative;
+  visibility: hidden;
 }
 
 .queue h3 {
@@ -1048,6 +1061,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .musicFull,
+  .queue,
   .musicUp-enter-active,
   .musicUp-leave-active,
   .songVideo,
@@ -1058,22 +1073,24 @@
 
 /* No place beside the cover: the queue lies over it, see the button */
 @media only screen and (width <= 1000px) {
-  .musicFull.hasQueue {
+  .musicFull {
+    --queue: calc(100vi - 72px);
+
     grid-template-columns: minmax(0, 1fr);
     padding-inline: 56px;
   }
 
-  .musicFull.hasQueue .queue {
+  .queue {
     background-color: #212121;
     border-radius: 12px;
     inset-block: 16px 176px;
-    inset-inline: 56px 16px;
+    inset-inline-end: calc(16px * var(--queue-open) - var(--queue) * (1 - var(--queue-open)));
     padding: 16px;
     position: absolute;
   }
 
-  .musicFull.hasQueue .queueButton {
-    inset-inline: 8px auto;
+  .queueButton {
+    inset-inline-end: calc(8px + (100% - 56px) * var(--queue-open));
   }
 
   .barTime,
