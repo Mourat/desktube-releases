@@ -409,6 +409,14 @@
   text-align: center;
 }
 
+/* Between the rows of Home, under the title of the playlists */
+.musicShelf + .musicMessage {
+  flex-flow: row wrap;
+  gap: 16px;
+  margin-block: -16px 40px;
+  padding-block: 0;
+}
+
 .musicNote {
   color: var(--secondary-text-color);
   margin-block: -16px 40px;
