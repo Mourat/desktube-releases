@@ -183,11 +183,34 @@
   border-radius: 50%;
 }
 
-.musicItem .picture img {
+.musicCover {
+  block-size: 100%;
+  color: var(--secondary-text-color);
+  display: grid;
+  font-size: 20px;
+  inline-size: 100%;
+  overflow: hidden;
+  place-items: center;
+}
+
+.musicCover img {
   block-size: 100%;
   display: block;
   inline-size: 100%;
+  min-block-size: 0;
+  min-inline-size: 0;
   object-fit: cover;
+}
+
+.musicCover.grid {
+  box-sizing: border-box;
+  gap: 8px;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  padding: 8px;
+}
+
+.musicCover.grid img {
+  border-radius: 6px;
 }
 
 .musicItem .playState {
@@ -370,6 +393,10 @@
   border-radius: 50%;
 }
 
+.musicItem.asCard .musicCover {
+  font-size: 48px;
+}
+
 .musicItem.asCard .picture img {
   transition: filter 0.2s;
 }
@@ -436,10 +463,11 @@
 .headerPicture {
   aspect-ratio: 1;
   background-color: var(--tonal-color);
+  block-size: auto;
   border-radius: 8px;
   flex: none;
+  font-size: 64px;
   inline-size: clamp(120px, 24vi, 264px);
-  object-fit: cover;
 }
 
 .musicHeader.artist .headerPicture {
@@ -1028,10 +1056,15 @@
   color: var(--primary-text-color);
   list-style: none;
   margin: 0;
-  max-block-size: calc(100vb - 16px);
+  max-block-size: calc(100vb - 48px);
   overflow-block: auto;
   padding-block: 8px;
   padding-inline: 0;
+
+  /* Near the edge of the window it keeps its width, SongMenu.vue then moves it */
+  inline-size: max-content;
+  max-inline-size: calc(100vi - 48px);
+  min-inline-size: 240px;
   position: fixed;
   z-index: 7;
 }

@@ -38,7 +38,7 @@ import { addToQueue, music, playMix } from './player'
 import { changePlaylist } from './playlists'
 
 /** Between the menu and the edge of the window */
-const MARGIN = 8
+const MARGIN = 24
 
 const { t } = useI18n()
 const router = useRouter()

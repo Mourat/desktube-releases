@@ -52,3 +52,9 @@ export function withoutKnown(known, songs) {
   const ids = new Set(known.flatMap(({ videoId, soundId }) => [videoId, soundId]))
   return songs.filter(({ videoId }) => !ids.has(videoId) && ids.add(videoId))
 }
+
+/** A playlist shows its first four songs, always the same ones, so that it can be recognised (owner's wish) @param {string[]} pictures */
+export function coverOf(pictures) {
+  const known = pictures.filter(Boolean)
+  return known.slice(0, known.length < 4 ? 1 : 4)
+}

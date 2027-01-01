@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { mainColor } from '../src/renderer/music/cover-color.js'
 import { isMusicTitle, withMark, withoutMark } from '../src/renderer/music/mark.js'
 import { parseMusicPage, parseQueue, resizePicture } from '../src/renderer/music/parse.js'
-import { asSound, asVideo, nextIndex, shuffleAfter, unshuffle, withoutKnown } from '../src/renderer/music/queue.js'
+import { asSound, asVideo, coverOf, nextIndex, shuffleAfter, unshuffle, withoutKnown } from '../src/renderer/music/queue.js'
 import { findSong, listsWithSong, ownSongs, withClips } from '../src/renderer/music/search-order.js'
 import { musicPage, musicQueue, musicSearch } from './offline/music.mjs'
 
@@ -103,6 +103,12 @@ test('order of the queue', () => {
   assert.deepEqual(unshuffle([...shuffled, added], songs), [...songs, added])
   assert.deepEqual([nextIndex(3, 4, 'off'), nextIndex(3, 4, 'all'), nextIndex(1, 4, 'one', true), nextIndex(1, 4, 'one')], [-1, 0, 1, 2])
   assert.deepEqual(withoutKnown(songs, [songs[0], added, added]), [added])
+})
+
+test('a playlist shows its first four songs, and one picture when it has fewer', () => {
+  assert.deepEqual(coverOf(['a', 'b', 'c', 'd', 'e']), ['a', 'b', 'c', 'd'])
+  assert.deepEqual(coverOf(['a', 'b', 'c']), ['a'])
+  assert.deepEqual(coverOf(['', undefined]), [])
 })
 
 test('a song becomes its video, and the same again when the video is refused', () => {

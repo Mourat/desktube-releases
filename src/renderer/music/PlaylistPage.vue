@@ -2,7 +2,7 @@
   <div class="musicPage">
     <MusicHeader
       v-if="playlist"
-      :header="{ title: playlist.title, subtitle: t('App.Song count', { count: songs.length }), picture: songs[0]?.picture ?? '' }"
+      :header="{ title: playlist.title, subtitle: t('App.Song count', { count: songs.length }), pictures: songs.map(({ picture }) => picture) }"
       :has-songs="songs.length > 0"
       :is-playing="music.from === id && isGoing"
       @play="music.from === id && song ? togglePlay() : start()"

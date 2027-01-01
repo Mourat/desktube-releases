@@ -3,12 +3,12 @@
     class="musicHeader"
     :class="{ artist: header.isArtist }"
   >
-    <img
-      v-if="header.picture"
+    <MusicCover
+      v-if="header.picture || header.pictures"
       class="headerPicture"
-      :src="resizePicture(header.picture, 540)"
-      alt=""
-    >
+      :pictures="header.pictures ?? [header.picture]"
+      :size="540"
+    />
     <div class="headerTexts">
       <h1 dir="auto">
         {{ header.title }}
@@ -71,8 +71,9 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import MusicCover from './MusicCover.vue'
+
 import { pageAddress } from './addresses'
-import { resizePicture } from './parse'
 
 const props = defineProps({
   /** As in `MusicPage` of parse.js, for an own playlist only a title and a subtitle */

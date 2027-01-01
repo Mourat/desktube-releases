@@ -16,11 +16,10 @@
       class="picture"
       :class="{ round: item.isArtist }"
     >
-      <img
-        :src="resizePicture(item.picture, isCard ? 360 : 96)"
-        loading="lazy"
-        alt=""
-      >
+      <MusicCover
+        :pictures="item.pictures ?? [item.picture]"
+        :size="isCard ? 360 : 96"
+      />
       <span
         v-if="isSong"
         class="playState"
@@ -77,8 +76,9 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import MusicCover from './MusicCover.vue'
+
 import { openMenu, pageAddress } from './addresses'
-import { resizePicture } from './parse'
 import { isGoing, song, togglePlay } from './player'
 
 const props = defineProps({
