@@ -1,6 +1,6 @@
 <p align="center"><img src="_icons/icon.svg" width="112" alt=""></p>
 <h1 align="center">DeskTube</h1>
-<p align="center">YouTube on your computer: with tabs, without advertising.<br>Windows, Linux and macOS.</p>
+<p align="center">YouTube and music on your computer: with tabs, without advertising.<br>Windows, Linux and macOS.</p>
 
 <p align="center"><b><a href="https://github.com/Mourat/desktube-releases/releases/latest">Download the latest version</a></b></p>
 
@@ -29,6 +29,13 @@
 - A long press on a video prepares it in the background. It then starts at once.
 - Loud and quiet videos are brought to one volume.
 
+### Music
+
+- Albums, artists, mixes and moods in a tab of its own. You can go on browsing in the other tabs while it plays.
+- A player with a queue, shuffle and repeat. The media keys and the system panel control it too.
+- Switch from the cover to the whole music video with one button.
+- Your own playlists of music are kept in your account, shared with the phone and the TV.
+
 ### Your account
 
 - Sign in with a code: your recommendations, subscriptions, history and playlists. The program does not see your password.
@@ -49,6 +56,8 @@
 <p align="center">
   <img src="docs/images/home.jpg" width="49%" alt="Home in the light theme">
   <img src="docs/images/shorts.jpg" width="49%" alt="Shorts">
+  <img src="docs/images/music.jpg" width="49%" alt="Music">
+  <img src="docs/images/song.jpg" width="49%" alt="The music player with the queue">
 </p>
 
 <sub>The videos, channels and songs in the pictures are made up. Photos: [Unsplash](https://unsplash.com), through [Lorem Picsum](https://picsum.photos).</sub>

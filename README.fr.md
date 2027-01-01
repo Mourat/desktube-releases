@@ -1,6 +1,6 @@
 <p align="center"><img src="_icons/icon.svg" width="112" alt=""></p>
 <h1 align="center">DeskTube</h1>
-<p align="center">YouTube sur votre ordinateur : avec des onglets et sans publicité.<br>Windows, Linux et macOS.</p>
+<p align="center">YouTube et la musique sur votre ordinateur : avec des onglets et sans publicité.<br>Windows, Linux et macOS.</p>
 
 <p align="center"><b><a href="https://github.com/Mourat/desktube-releases/releases/latest">Télécharger la dernière version</a></b></p>
 
@@ -29,6 +29,13 @@
 - Un appui long sur une vidéo la prépare en arrière-plan. Elle démarre ensuite aussitôt.
 - Les vidéos trop fortes ou trop faibles sont ramenées au même volume.
 
+### Musique
+
+- Albums, artistes, mix et ambiances dans un onglet à part. Pendant la lecture, vous continuez à naviguer dans les autres onglets.
+- Un lecteur avec file d’attente, lecture aléatoire et répétition. Les touches multimédias et le panneau du système le commandent aussi.
+- Un seul bouton pour passer de la pochette au clip entier.
+- Vos playlists de musique sont conservées dans votre compte, communes au téléphone et au téléviseur.
+
 ### Votre compte
 
 - Connexion par code : vos recommandations, abonnements, historique et playlists. Le programme ne voit pas votre mot de passe.
@@ -49,6 +56,8 @@
 <p align="center">
   <img src="docs/images/home.jpg" width="49%" alt="L’accueil en thème clair">
   <img src="docs/images/shorts.jpg" width="49%" alt="Shorts">
+  <img src="docs/images/music.jpg" width="49%" alt="Musique">
+  <img src="docs/images/song.jpg" width="49%" alt="Le lecteur de musique avec la file d’attente">
 </p>
 
 <sub>Les vidéos, les chaînes et les chansons des captures sont inventées. Photos : [Unsplash](https://unsplash.com), via [Lorem Picsum](https://picsum.photos).</sub>
