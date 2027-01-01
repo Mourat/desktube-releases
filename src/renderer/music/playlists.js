@@ -41,10 +41,11 @@ export async function loadPlaylistsOnce() {
   }
 }
 
-/** Those that were made on another device: without their songs they have no cover. One after another, and only once */
+/** Those that were made on another device: without their songs they have no cover. One after another */
 async function loadNewPlaylists() {
-  for (const { id, songs, checked } of Object.values(kept.playlists)) {
-    if (songs.length === 0 && !checked) { await loadPlaylist(id) }
+  for (const { id, songs } of Object.values(kept.playlists)) {
+    if (songs.length > 0) { continue }
+    try { await loadPlaylist(id) } catch (error) { console.warn('The new playlist did not come', id, error) }
   }
 }
 
@@ -120,7 +121,7 @@ export async function newMusicPlaylist(name, song) {
   try {
     const id = await createPlaylist(withMark(name), song ? [song.videoId] : [])
     if (song) { keepSong(song) }
-    kept.playlists[id] = { ...newPlaylist(id), title: name.trim(), songs: song ? [kept.songs[song.videoId]] : [], checked: Date.now() }
+    kept.playlists[id] = { ...newPlaylist(id), title: name.trim(), songs: song ? [kept.songs[song.videoId]] : [] }
     keepList()
     showToast(t('App.Playlist created'))
     return id
