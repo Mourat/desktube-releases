@@ -21,6 +21,8 @@ const PRELOAD_DIRECTORY = process.env.NODE_ENV === 'development' ? path.join(__d
  * @property {WebContentsView | null} view null until the tab is shown for the first time
  * @property {boolean} shown false for a tab opened in the background that nobody looked at yet
  * @property {boolean} playWhenShown its video wanted to start before the tab was shown
+ * @property {boolean} playing
+ * @property {NodeJS.Timeout} [playingTimer]
  */
 
 /** @type {Map<number, TabWindow>} */
@@ -133,6 +135,9 @@ function runOnMedia(webContents, action) {
   ).catch(() => {})
 }
 
+/** A preview without sound does not count, and the video of a song comes with its `audio` */
+const IS_PLAYING = "[...document.querySelectorAll('video, audio')].some(media => !media.paused && !(media.muted && media.matches('.videoPreview, .songVideo')))"
+
 /**
  * @param {import('electron').WebContents} webContents
  * @returns {TabWindow | undefined}
@@ -238,7 +243,7 @@ export class TabWindow {
     if (isMusic(url) && TabWindow.#showMusic(url)) { return null }
 
     /** @type {Tab} */
-    const tab = { id: nextTabId++, url, title, restored, view: null, shown: false, playWhenShown: false }
+    const tab = { id: nextTabId++, url, title, restored, view: null, shown: false, playWhenShown: false, playing: false }
 
     // Like in Chrome: next to the tab it was opened from
     index ??= this.activeTab && url !== this.homeUrl ? this.tabs.indexOf(this.activeTab) + 1 : this.tabs.length
@@ -411,7 +416,9 @@ export class TabWindow {
         this.#changed()
       }
     })
-    webContents.on('audio-state-changed', () => this.#sendState())
+    for (const name of ['media-started-playing', 'media-paused', 'did-finish-load']) {
+      webContents.on(name, () => this.#checkPlaying(tab))
+    }
     webContents.on('enter-html-full-screen', () => this.#setFullScreenPage(true))
     webContents.on('leave-html-full-screen', () => this.#setFullScreenPage(false))
     webContents.on('render-process-gone', (_, { reason }) => {
@@ -446,15 +453,31 @@ export class TabWindow {
   async #onVideoStarted(tab) {
     const { webContents } = tab.view
     if (tab.shown) {
-      // A preview without sound disturbs nobody. The video of a song comes with its `audio`
-      const isSilent = await webContents.executeJavaScript(
-        "[...document.querySelectorAll('video, audio')].every(media => media.paused || (media.muted && media.matches('.videoPreview, .songVideo')))"
-      ).catch(() => true)
-      if (isSilent) { return }
+      if (!await webContents.executeJavaScript(IS_PLAYING).catch(() => false)) { return }
       allPageContents().filter(page => page !== webContents).forEach(page => runOnMedia(page, 'pause'))
     } else {
       tab.playWhenShown = true
       runOnMedia(webContents, 'pause')
+    }
+  }
+
+  /**
+   * The icon tells that something plays, also in a quiet place of it (owner's wish), and while the next song loads
+   * @param {Tab} tab
+   */
+  async #checkPlaying(tab) {
+    clearTimeout(tab.playingTimer)
+    const isLoading = isMusic(tab.url) ? "navigator.mediaSession.playbackState === 'playing'" : 'false'
+    // A page that is closed has no contents
+    const [isPlaying, isGoing] = await tab.view.webContents?.executeJavaScript(`[${IS_PLAYING}, ${isLoading}]`).catch(() => null) ?? []
+    if (!this.tabs.includes(tab)) { return }
+
+    // A song that fails while it loads sends no event
+    clearTimeout(tab.playingTimer)
+    if (isGoing && !isPlaying) { tab.playingTimer = setTimeout(() => this.#checkPlaying(tab), 300) }
+    if (tab.playing !== !!(isPlaying || isGoing)) {
+      tab.playing = !!(isPlaying || isGoing)
+      this.#sendState()
     }
   }
 
@@ -541,7 +564,7 @@ export class TabWindow {
         title: tab.title || packageDetails.displayName,
         active: tab === this.activeTab,
         muted: tab.shown && (webContents?.isAudioMuted() ?? false),
-        audible: webContents?.isCurrentlyAudible() ?? false,
+        playing: tab.playing,
         canGoBack: webContents?.navigationHistory.canGoBack() ?? false,
         canGoForward: webContents?.navigationHistory.canGoForward() ?? false
       }

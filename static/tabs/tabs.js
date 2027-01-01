@@ -66,7 +66,7 @@ window.tabs.onState(tabs => {
   back.disabled = !activeTab?.canGoBack
   forward.disabled = !activeTab?.canGoForward
 
-  list.replaceChildren(...tabs.map(({ id, title, active, muted, audible }, index) => {
+  list.replaceChildren(...tabs.map(({ id, title, active, muted, playing }, index) => {
     const tab = document.createElement('div')
     tab.className = active ? 'tab active' : 'tab'
     tab.title = title
@@ -79,7 +79,7 @@ window.tabs.onState(tabs => {
     label.className = 'title'
     label.textContent = title
 
-    if (muted || audible) {
+    if (muted || playing) {
       tab.append(button(muted ? 'muted' : 'volume', muted ? TEXTS.unmute : TEXTS.mute, () => window.tabs.action('mute', id)))
     }
     const reload = button('reload', TEXTS.reload, () => {
