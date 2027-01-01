@@ -3,6 +3,8 @@ import Autolinker from 'autolinker'
 import { parseLooseJSON } from 'bgutils-js/utils'
 
 import { SEARCH_CHAR_LIMIT } from '../../../constants'
+import store from '../../store/index'
+import { isRefused, loadWithAccount, unlockAddresses } from './account-video'
 import { PlayerCache } from './PlayerCache'
 import {
   CHANNEL_HANDLE_REGEX,
@@ -719,6 +721,19 @@ export async function getLocalVideoInfo(id) {
     Object.assign(playerResponse.data, mwebPlayerResponse.data)
   }
 
+  let isFromAccount = false
+  if (store.getters.getPlayWithAccount && isRefused(playerResponse.data.playabilityStatus ?? {})) {
+    const answer = await loadWithAccount(id, player.signature_timestamp)
+    if (answer) {
+      isFromAccount = true
+      playerResponse = { data: answer }
+      responseTime = Date.now()
+      totalAdTimeMilliseconds = extractTotalAdTimeMilliseconds(answer)
+      // It belongs to the session without the account
+      contentPoToken = player.po_token = undefined
+    }
+  }
+
   const cpn = Utils.generateRandomString(16)
 
   const info = new YT.VideoInfo([playerResponse, nextResponse], htmlExtracts.session.actions, cpn)
@@ -811,7 +826,7 @@ export async function getLocalVideoInfo(id) {
   }
 
   if (info.streaming_data) {
-    await decipherFormats(info.streaming_data.formats, player)
+    await (isFromAccount ? unlockAddresses(info.streaming_data, player) : decipherFormats(info.streaming_data.formats, player))
 
     if (info.streaming_data.server_abr_streaming_url) {
       info.streaming_data.server_abr_streaming_url = await player.decipher(info.streaming_data.server_abr_streaming_url)
@@ -840,9 +855,11 @@ export async function getLocalVideoInfo(id) {
     for (const captionTrack of info.captions.caption_tracks) {
       const url = new URL(captionTrack.base_url)
 
-      url.searchParams.set('potc', '1')
-      url.searchParams.set('pot', contentPoToken)
-      url.searchParams.set('c', clientName)
+      if (!isFromAccount) {
+        url.searchParams.set('potc', '1')
+        url.searchParams.set('pot', contentPoToken)
+        url.searchParams.set('c', clientName)
+      }
 
       // Remove &xosf=1 as it adds `position:63% line:0%` to the subtitle lines
       // placing them in the top right corner
@@ -854,6 +871,7 @@ export async function getLocalVideoInfo(id) {
 
   return {
     info,
+    isFromAccount,
     poToken: contentPoToken,
     clientInfo,
     adEndTimeUnixMs,
@@ -982,7 +1000,7 @@ async function decipherManifestUrl(url, player, poToken, isDash) {
   const urlObject = new URL(url)
 
   if (urlObject.searchParams.size > 0) {
-    urlObject.searchParams.set('pot', poToken)
+    if (poToken) { urlObject.searchParams.set('pot', poToken) }
 
     if (isDash) {
       urlObject.searchParams.set('mpd_version', '7')
@@ -1016,7 +1034,7 @@ async function decipherManifestUrl(url, player, poToken, isDash) {
   }
 
   decipheredUrlObject.search = ''
-  decipheredUrlObject.pathname += `/pot/${encodeURIComponent(poToken)}`
+  if (poToken) { decipheredUrlObject.pathname += `/pot/${encodeURIComponent(poToken)}` }
 
   if (isDash) {
     decipheredUrlObject.pathname += '/mpd_version/7'

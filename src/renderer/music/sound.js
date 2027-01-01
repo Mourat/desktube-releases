@@ -6,18 +6,13 @@
 import shaka from 'shaka-player'
 import { computed, markRaw } from 'vue'
 
+import { isRefused } from '../helpers/api/account-video'
 import { getLocalVideoInfo } from '../helpers/api/local'
 import { getSabrData, getSabrFormats, hasAddresses, hasSabr } from '../helpers/player/sabr-start'
 import { buildFormatId, createMediaSegmentIndex, MANIFEST_TYPE_SABR } from '../helpers/player/SabrManifestParser'
 import { createSabrSession, requestEarly, setupSabrScheme } from '../helpers/player/SabrSchemePlugin'
 import { loudnessGain, setGain } from '../helpers/player/sound'
 import { readSaved } from './offline'
-
-/**
- * YouTube takes the app for a robot. Private videos and those for adults have the same status
- * @param {{ status: string, reason?: string }} playability
- */
-export const isRefused = ({ status, reason }) => status === 'LOGIN_REQUIRED' && !/your age|inappropriate|private/i.test(reason)
 
 /** YouTube's addresses live for six hours */
 const KEPT_TIME = 3600_000

@@ -68,6 +68,13 @@
           @change="updateClipAutoplay"
         />
         <FtToggleSwitch
+          :label="t('App.Play with account')"
+          :compact="true"
+          :default-value="playWithAccount"
+          :tooltip="t('App.Play with account hint')"
+          @change="updatePlayWithAccount"
+        />
+        <FtToggleSwitch
           :label="t('App.Auto like')"
           :compact="true"
           :default-value="autoLike"
@@ -367,6 +374,14 @@ const clipAutoplay = computed(() => store.getters.getClipAutoplay)
 /** @param {boolean} value */
 function updateClipAutoplay(value) {
   store.dispatch('updateClipAutoplay', value)
+}
+
+/** @type {import('vue').ComputedRef<boolean>} */
+const playWithAccount = computed(() => store.getters.getPlayWithAccount)
+
+/** @param {boolean} value */
+function updatePlayWithAccount(value) {
+  store.dispatch('updatePlayWithAccount', value)
 }
 
 /** @type {import('vue').ComputedRef<boolean>} */

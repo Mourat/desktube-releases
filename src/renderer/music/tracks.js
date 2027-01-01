@@ -1,10 +1,11 @@
 /** One track of a video, piece by piece and without a player: for the picture beside a song */
 
+import { isRefused } from '../helpers/api/account-video'
 import { getLocalVideoInfo } from '../helpers/api/local'
 import { getSabrData, hasAddresses, hasSabr } from '../helpers/player/sabr-start'
 import { createMediaSegmentIndex } from '../helpers/player/SabrManifestParser'
 import { createSabrSession, requestPiece } from '../helpers/player/SabrSchemePlugin'
-import { isRefused, SongError } from './sound'
+import { SongError } from './sound'
 
 /** @typedef {{ info: object, poToken?: string, clientInfo?: object }} Source as `getLocalVideoInfo()` gives it */
 
