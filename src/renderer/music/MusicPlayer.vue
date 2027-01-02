@@ -74,7 +74,7 @@
                 <div
                   id="musicQuality"
                   ref="qualityMenu"
-                  class="toolPanel qualities"
+                  class="qualities"
                   popover
                   role="menu"
                   :aria-label="t('App.Quality')"
@@ -109,21 +109,27 @@
               >
                 <FontAwesomeIcon :icon="['fas', icon]" />
               </button>
-              <button
-                class="toolButton"
-                type="button"
-                popovertarget="musicLight"
-                :aria-label="t('App.Music light')"
-                :title="t('App.Music light')"
-              >
-                <FontAwesomeIcon :icon="['fas', 'yt-light']" />
-              </button>
-              <div
-                id="musicLight"
-                class="toolPanel"
-                popover
-              >
-                <LightSettings is-music />
+              <div class="lightTool">
+                <button
+                  class="toolButton"
+                  type="button"
+                  :aria-label="t('App.Music light')"
+                  :aria-pressed="lightPower > 0"
+                  :title="t('App.Music light')"
+                  @click="store.dispatch('updateMusicLightOn', lightPower === 0)"
+                >
+                  <FontAwesomeIcon :icon="['fas', 'yt-light']" />
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  :value="lightPower * 100"
+                  :style="{ '--part': `${lightPower * 100}%` }"
+                  :aria-label="t('App.Music light strength')"
+                  @input="changeLight($event.target.valueAsNumber)"
+                >
               </div>
             </div>
           </div>
@@ -283,7 +289,6 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 import AmbientLight from '../components/AmbientLight/AmbientLight.vue'
-import LightSettings from '../components/LightSettings/LightSettings.vue'
 import MusicItem from './MusicItem.vue'
 import PlaylistSheet from './PlaylistSheet.vue'
 import SongMenu from './SongMenu.vue'
@@ -367,6 +372,13 @@ const queueLabel = computed(() => isQueueOpen.value ? t('App.Hide songs') : t('A
 const queue = useTemplateRef('queue')
 const songVideo = useTemplateRef('songVideo')
 const lightPower = computed(() => store.getters.getMusicLightOn ? store.getters.getMusicLight / 100 : 0)
+
+/** @param {number} value 0 switches the light off and keeps the brightness for the next time, as with the volume */
+function changeLight(value) {
+  store.dispatch('updateMusicLightOn', value > 0)
+  if (value > 0) { store.dispatch('updateMusicLight', value) }
+}
+
 const openLabel = computed(() => music.isOpen ? t('App.Close player') : t('App.Open player'))
 
 const mainButtons = computed(() => [

@@ -726,20 +726,20 @@
 }
 
 /* The line is as tall as the place for the mouse */
-.musicBar input[type='range'] {
+:is(.musicBar, .lightTool) input[type='range'] {
   appearance: none;
   background: none;
   cursor: pointer;
   margin: 0;
 }
 
-.musicBar input[type='range']::-webkit-slider-runnable-track {
+:is(.musicBar, .lightTool) input[type='range']::-webkit-slider-runnable-track {
   background: linear-gradient(to var(--music-end, right), var(--music-part) var(--part), var(--music-rest) var(--part));
   block-size: var(--music-line);
   border-radius: 2px;
 }
 
-.musicBar input[type='range']::-webkit-slider-thumb {
+:is(.musicBar, .lightTool) input[type='range']::-webkit-slider-thumb {
   appearance: none;
   background-color: var(--music-part);
   block-size: 12px;
@@ -748,7 +748,7 @@
   margin-block-start: calc((var(--music-line) - 12px) / 2);
 }
 
-[dir='rtl'] .musicBar {
+[dir='rtl'] :is(.musicBar, .lightTool) {
   --music-end: left;
 }
 
@@ -777,7 +777,8 @@
   opacity: 0;
 }
 
-.musicBar .volume {
+.musicBar .volume,
+.lightTool input {
   --music-line: 4px;
   --music-part: var(--primary-text-color);
   --music-rest: rgb(127 127 127 / 45%);
@@ -1004,17 +1005,52 @@
   color: #0f0f0f;
 }
 
+/* The brightness comes out of the button under the mouse, as the volume in the player of videos.
+   The margin takes back the width, so the centred row stays in its place */
+.lightTool {
+  align-items: center;
+  background-color: var(--tonal-color);
+  block-size: 40px;
+  border-radius: 20px;
+  display: flex;
+  inline-size: 40px;
+  overflow: hidden;
+  position: relative;
+  transition: inline-size 0.2s, margin-inline-end 0.2s;
+  z-index: 1;
+}
+
+.lightTool:is(:hover, :active, :has(:focus-visible)) {
+  inline-size: 152px;
+  margin-inline-end: -112px;
+}
+
+.lightTool .toolButton {
+  flex: none;
+}
+
+.lightTool .toolButton[aria-pressed='false']:not(:hover) {
+  background: none;
+}
+
+.lightTool input[type='range'] {
+  flex: none;
+  margin-inline: 8px 0;
+}
+
 /* Over the button that opens it */
-.toolPanel {
+.qualities {
   background-color: #282828;
   border: 0;
   border-radius: 12px;
   color: inherit;
-  inline-size: 340px;
+  inline-size: max-content;
   inset: auto;
   margin-block-end: 8px;
+  max-block-size: 60vb;
+  overflow-block: auto;
   padding-block: 8px;
-  padding-inline: 16px;
+  padding-inline: 0;
   position-area: block-start;
   position-try-fallbacks: --tool-panel-left;
 }
@@ -1023,20 +1059,8 @@
   position-area: block-start span-inline-start;
 }
 
-.toolPanel.qualities {
-  inline-size: max-content;
-  max-block-size: 60vb;
-  overflow-block: auto;
-  padding-inline: 0;
-}
-
 .qualities [aria-checked='false'] svg {
   visibility: hidden;
-}
-
-.toolPanel .pure-material-slider {
-  inline-size: 100%;
-  margin: 0;
 }
 
 /* In the gap before the queue, or at the edge when the queue is hidden */
@@ -1152,6 +1176,7 @@
 @media (prefers-reduced-motion: reduce) {
   .musicFull,
   .queue,
+  .lightTool,
   .musicUp-enter-active,
   .musicUp-leave-active,
   .songVideo,
