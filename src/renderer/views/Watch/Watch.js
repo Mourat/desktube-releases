@@ -43,6 +43,7 @@ import { noteLikeStatus } from '../../helpers/api/like-status'
 import { subscribersOf } from '../../helpers/api/owner'
 import { takeAskedVideo } from '../../helpers/api/asked-videos'
 import { getKnownVideo } from '../../helpers/known-videos'
+import { choosePoster } from '../../helpers/player/poster'
 import { isConnectionLost, isForbidden, networkIsBack, noteFailure } from '../../helpers/player/connection-loss'
 import { getFiles, getSabrData, getSabrFormats, hasSabr, loadSabrStart } from '../../helpers/player/sabr-start'
 import { sortCaptions } from '../../helpers/player/utils'
@@ -715,9 +716,13 @@ export default defineComponent({
           case 'end':
             this.thumbnail = `https://i.ytimg.com/vi/${this.videoId}/maxres3.jpg`
             break
-          default:
-            this.thumbnail = result.basic_info.thumbnail?.[0].url ?? `https://i.ytimg.com/vi/${this.videoId}/maxresdefault.jpg`
+          default: {
+            const shownId = this.videoId
+            choosePoster(shownId, result.basic_info.thumbnail?.[0], this.isShort, (url) => {
+              if (this.videoId === shownId) { this.thumbnail = url }
+            })
             break
+          }
         }
 
         if (this.hideVideoLikesAndDislikes) {

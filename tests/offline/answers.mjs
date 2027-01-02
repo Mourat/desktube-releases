@@ -340,7 +340,8 @@ function playerAnswer({ videoId: id, params, context }) {
     videoDetails: {
       videoId: id, title: `${number}. ${pick(TITLES, number)}`, lengthSeconds: '60', channelId: channelId(number), author: pick(AUTHORS, number),
       shortDescription: ['0:00 Beginning', '0:20 Middle', '0:40 End', ...paragraphs].join('\n'), viewCount: String(number * 1234),
-      thumbnail: { thumbnails: [{ url: `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`, width: 1280, height: 720 }] },
+      // As the account gets it
+      thumbnail: { thumbnails: [{ url: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, width: 480, height: 360 }] },
       isCrawlable: true, allowRatings: true, isPrivate: false, isLiveContent: false
     },
     microformat: { playerMicroformatRenderer: {
