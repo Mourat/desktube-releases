@@ -46,9 +46,10 @@ async function searchVideo(song) {
   return findClip(song, shelves.flatMap(({ items }) => items)) ?? ''
 }
 
-/** @param {import('./tracks').Source} source @param {number} lines the most that the user wants */
-async function openTrack(source, lines) {
-  const { duration, formats } = getSabrFormats(source.info)
+/** @param {import('./tracks').Source} source @param {number} lines the most that the user wants @param {boolean} hasH264 */
+async function openTrack(source, lines, hasH264) {
+  const { duration, formats: all } = getSabrFormats(source.info)
+  const formats = hasH264 ? all : all.filter(({ mimeType }) => !mimeType.startsWith('video/mp4'))
   const format = chooseClipFormat(formats, lines)
   const sound = formats.find(({ mimeType }) => mimeType.startsWith('audio'))
   if (!format || !sound) { throw new Error('No picture that every device plays') }
@@ -67,10 +68,11 @@ async function openTrack(source, lines) {
  * @param {() => number} options.getLines the quality that the user wants now
  * @param {(lines: number, qualities: number[]) => void} options.onQuality the one that is loaded, and all that there are
  * @param {() => void} options.onShown the first picture is there
+ * @param {boolean} [options.hasH264] whether this video plays in H.264
  * @returns {Promise<void>} when it has ended. Fails when YouTube does not give the video
  */
-export async function followSound(video, id, signal, { getLines, onQuality, onShown }) {
-  let track = await openTrack(await getKnown(id) ?? await getSource(id), getLines())
+export async function followSound(video, id, signal, { getLines, onQuality, onShown, hasH264 = true }) {
+  let track = await openTrack(await getKnown(id) ?? await getSource(id), getLines(), hasH264)
   const media = new MediaSource()
   const address = URL.createObjectURL(media)
   video.src = address
@@ -104,9 +106,10 @@ export async function followSound(video, id, signal, { getLines, onQuality, onSh
   try {
     let isRenewed = false
     while (!signal.aborted) {
+      if (video.error) { throw video.error }
       if (getLines() !== track.lines) {
         const before = track
-        track = await openTrack(track.source, getLines())
+        track = await openTrack(track.source, getLines(), hasH264)
         if (signal.aborted) { return }
         if (track.format.itag !== before.format.itag) {
           ({ pieces } = track)
@@ -131,7 +134,7 @@ export async function followSound(video, id, signal, { getLines, onQuality, onSh
         // YouTube ends a session sometimes. More tries would only bring a block
         if (isRenewed || signal.aborted) { throw error }
         isRenewed = true
-        track = await openTrack(await getSource(id), track.lines)
+        track = await openTrack(await getSource(id), track.lines, hasH264)
         continue
       }
       if (signal.aborted) { return }

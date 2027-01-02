@@ -58,16 +58,27 @@ function show() {
   clip.isShown = true
   lookForBars()
   watch(isClipGoing, (isGoing) => {
-    if (isGoing) { video.value?.play().catch(() => {}) } else { video.value?.pause() }
+    if (isGoing) { play() } else { video.value?.pause() }
   }, { immediate: true })
 }
 
+const play = () => video.value?.play().catch(() => {})
+
+/** @param {boolean} hasH264 */
+const follow = (hasH264) => followSound(video.value, id, closing.signal, {
+  getLines: wantedLines,
+  onQuality: (lines, qualities) => { Object.assign(clip, { lines, qualities }) },
+  // Loaded again it is shown already, and its bars are known
+  onShown: () => { if (!clip.isShown) { show() } else if (isClipGoing.value) { play() } },
+  hasH264
+})
+
 onMounted(async () => {
   try {
-    await followSound(video.value, id, closing.signal, {
-      getLines: wantedLines,
-      onQuality: (lines, qualities) => { Object.assign(clip, { lines, qualities }) },
-      onShown: show
+    await follow(true).catch((error) => {
+      // Some old videos have pictures in H.264 that only look like a place to start. After a jump the decoder begins there and fails
+      if (closing.signal.aborted || video.value.error?.code !== MediaError.MEDIA_ERR_DECODE) { throw error }
+      return follow(false)
     })
   } catch (error) {
     if (closing.signal.aborted) { return }
