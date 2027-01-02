@@ -7,11 +7,11 @@ import { createMediaSegmentIndex } from '../helpers/player/SabrManifestParser'
 import { createSabrSession, requestPiece } from '../helpers/player/SabrSchemePlugin'
 import { SongError } from './sound'
 
-/** @typedef {{ info: object, poToken?: string, clientInfo?: object }} Source as `getLocalVideoInfo()` gives it */
+/** @typedef {{ info: object, poToken?: string, clientInfo?: object, isFromAccount?: boolean }} Source as `getLocalVideoInfo()` gives it */
 
-/** @param {string} id @returns {Promise<Source>} */
-export async function getSource(id) {
-  const source = await getLocalVideoInfo(id)
+/** @param {string} id @param {boolean} [withAccount] @returns {Promise<Source>} */
+export async function getSource(id, withAccount) {
+  const source = await getLocalVideoInfo(id, withAccount)
   const { playability_status: playability, basic_info: basic } = source.info
   if (playability.status !== 'OK' || !(hasSabr(source.info) || hasAddresses(source.info))) { throw new SongError(playability.reason ?? playability.status, isRefused(playability)) }
   if (basic.is_live) { throw new SongError('A live stream has no end') }

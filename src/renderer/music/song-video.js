@@ -4,16 +4,19 @@
  */
 
 import { getSabrFormats } from '../helpers/player/sabr-start'
+import { noteFailure } from '../helpers/player/connection-loss'
 import { buildFormatId } from '../helpers/player/SabrManifestParser'
 import { searchMusic, getSongMix } from './api'
 import { chooseClipFormat, clipFormats, linesOf } from './clip-rules'
 import { findClip } from './search-order'
-import { getPosition, getSource as getKnown } from './sound'
+import { getPosition, getSource as getKnown, SongError } from './sound'
 import { getRequest, getSource, readTrack } from './tracks'
 import { nextPiece, oldPieces, speedFor } from './song-video-rules'
 
 /** In milliseconds */
 const TICK = 250
+/** The pauses before the next tries while there is no connection */
+const BREAKS = [1000, 2000, 5000, 10_000, 20_000, 30_000]
 
 const wait = (time) => new Promise(resolve => setTimeout(resolve, time))
 const once = (target, name) => new Promise(resolve => target.addEventListener(name, resolve, { once: true }))
@@ -46,13 +49,13 @@ async function searchVideo(song) {
   return findClip(song, shelves.flatMap(({ items }) => items)) ?? ''
 }
 
-/** @param {import('./tracks').Source} source @param {number} lines the most that the user wants @param {boolean} hasH264 */
-async function openTrack(source, lines, hasH264) {
+/** @param {import('./tracks').Source} source @param {number} lines the most that the user wants @param {string} without a kind of file that does not play */
+async function openTrack(source, lines, without) {
   const { duration, formats: all } = getSabrFormats(source.info)
-  const formats = hasH264 ? all : all.filter(({ mimeType }) => !mimeType.startsWith('video/mp4'))
+  const formats = without ? all.filter(({ mimeType }) => !mimeType.startsWith(without)) : all
   const format = chooseClipFormat(formats, lines)
   const sound = formats.find(({ mimeType }) => mimeType.startsWith('audio'))
-  if (!format || !sound) { throw new Error('No picture that every device plays') }
+  if (!format || !sound) { throw new SongError('No picture that every device plays') }
   const ids = [sound, format].map(buildFormatId)
   // With a session of its own: a refusal must not stop the music
   const request = getRequest(source, ids)
@@ -66,13 +69,49 @@ async function openTrack(source, lines, hasH264) {
  * @param {AbortSignal} signal ends it
  * @param {object} options
  * @param {() => number} options.getLines the quality that the user wants now
- * @param {(lines: number, qualities: number[]) => void} options.onQuality the one that is loaded, and all that there are
+ * @param {(lines: number, qualities: number[], mimeType: string) => void} options.onQuality the one that is loaded, and all that there are
  * @param {() => void} options.onShown the first picture is there
- * @param {boolean} [options.hasH264] whether this video plays in H.264
+ * @param {string} [options.without] a kind of file that this video does not play in, as "video/webm"
  * @returns {Promise<void>} when it has ended. Fails when YouTube does not give the video
  */
-export async function followSound(video, id, signal, { getLines, onQuality, onShown, hasH264 = true }) {
-  let track = await openTrack(await getKnown(id) ?? await getSource(id), getLines(), hasH264)
+export async function followSound(video, id, signal, { getLines, onQuality, onShown, without = '' }) {
+  let source = await getKnown(id)
+  let refusals = 0
+  let breaks = 0
+  let withAccount
+
+  /**
+   * What the next try needs. Fails when another one would only bring a block
+   * @param {Error} error
+   */
+  const recover = async (error) => {
+    if (signal.aborted || error instanceof SongError) { throw error }
+    const isLost = error instanceof TypeError && error.message === 'Failed to fetch'
+    if (isLost && breaks < BREAKS.length) {
+      await wait(BREAKS[breaks++])
+      return
+    }
+    // YouTube ends a session sometimes. When a new one is refused too, the last try goes the other way
+    const isLast = refusals > 0
+    if (isLost || refusals > 1 || (isLast && !source?.isFromAccount)) { throw error }
+    noteFailure({ video: id, time: Math.round(getPosition()), code: error.code, account: !!source?.isFromAccount, reason: error.message, then: isLast ? 'without the account' : 'new session' })
+    refusals++
+    if (isLast) { withAccount = false }
+    source = null
+  }
+
+  const open = async () => {
+    while (true) {
+      try {
+        source ??= await getSource(id, withAccount)
+        return await openTrack(source, getLines(), without)
+      } catch (error) {
+        await recover(error)
+      }
+    }
+  }
+
+  let track = await open()
   const media = new MediaSource()
   const address = URL.createObjectURL(media)
   video.src = address
@@ -84,7 +123,7 @@ export async function followSound(video, id, signal, { getLines, onQuality, onSh
     await once(buffer, 'updateend')
   }
   await change(() => buffer.appendBuffer(track.init))
-  onQuality(linesOf(track.format), track.qualities)
+  onQuality(linesOf(track.format), track.qualities, track.format.mimeType)
 
   let { pieces } = track
   const loaded = new Set()
@@ -104,19 +143,18 @@ export async function followSound(video, id, signal, { getLines, onQuality, onSh
   }, TICK)
 
   try {
-    let isRenewed = false
     while (!signal.aborted) {
       if (video.error) { throw video.error }
-      if (getLines() !== track.lines) {
+      if (getLines() !== track.lines || track.source !== source) {
         const before = track
-        track = await openTrack(track.source, getLines(), hasH264)
+        track = await open()
         if (signal.aborted) { return }
         if (track.format.itag !== before.format.itag) {
           ({ pieces } = track)
           loaded.clear()
           buffer.changeType(track.format.mimeType)
           await change(() => buffer.appendBuffer(track.init))
-          onQuality(linesOf(track.format), track.qualities)
+          onQuality(linesOf(track.format), track.qualities, track.format.mimeType)
         }
       }
       const time = getPosition()
@@ -129,12 +167,9 @@ export async function followSound(video, id, signal, { getLines, onQuality, onSh
       try {
         const { startByte, endByte } = pieces[next]
         data = await track.request(pieces[next].getUris()[0], startByte, endByte)
-        isRenewed = false
+        refusals = breaks = 0
       } catch (error) {
-        // YouTube ends a session sometimes. More tries would only bring a block
-        if (isRenewed || signal.aborted) { throw error }
-        isRenewed = true
-        track = await openTrack(await getSource(id), track.lines, hasH264)
+        await recover(error)
         continue
       }
       if (signal.aborted) { return }

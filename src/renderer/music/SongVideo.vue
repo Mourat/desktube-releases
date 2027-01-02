@@ -15,10 +15,12 @@
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { noteFailure } from '../helpers/player/connection-loss'
 import { showToast } from '../helpers/utils'
 import { createBarWatch, findBars, NO_BARS } from './black-bars'
 import { clip, cut, failClip, isClipGoing, wantedLines } from './clip'
 import { followSound } from './song-video'
+import { getPosition } from './sound'
 
 const { id } = defineProps({
   id: {
@@ -64,25 +66,33 @@ function show() {
 
 const play = () => video.value?.play().catch(() => {})
 
-/** @param {boolean} hasH264 */
-const follow = (hasH264) => followSound(video.value, id, closing.signal, {
+/** The kind of file that is loaded, as "video/webm" */
+let type = ''
+/** @param {string} [without] a kind of file */
+const follow = (without) => followSound(video.value, id, closing.signal, {
   getLines: wantedLines,
-  onQuality: (lines, qualities) => { Object.assign(clip, { lines, qualities }) },
+  onQuality: (lines, qualities, mimeType) => {
+    Object.assign(clip, { lines, qualities })
+    type = mimeType.split(';', 1)[0]
+  },
   // Loaded again it is shown already, and its bars are known
   onShown: () => { if (!clip.isShown) { show() } else if (isClipGoing.value) { play() } },
-  hasH264
+  without
 })
 
 onMounted(async () => {
   try {
-    await follow(true).catch((error) => {
-      // Some old videos have pictures in H.264 that only look like a place to start. After a jump the decoder begins there and fails
+    await follow().catch((error) => {
+      // A decoder can fail at one place of a video, each time. The same picture in the other kind of file has no such place.
+      // Seen with H.264 of old videos, where some pictures only look like a place to start
       if (closing.signal.aborted || video.value.error?.code !== MediaError.MEDIA_ERR_DECODE) { throw error }
-      return follow(false)
+      noteFailure({ video: id, time: Math.round(getPosition()), reason: `${type}: ${video.value.error.message}`, then: 'other kind of file' })
+      return follow(type)
     })
   } catch (error) {
     if (closing.signal.aborted) { return }
     console.warn('No video', id, error)
+    noteFailure({ video: id, time: Math.round(getPosition()), code: error.code, reason: error.message, then: 'cover' })
     failClip()
     showToast(t('App.Clip does not load'))
   }
