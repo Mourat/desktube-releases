@@ -21,11 +21,16 @@ const SHARE = 0.1
 /** After so many equal pictures the light of a paused video is complete */
 const ENOUGH = 60
 
-const { getVideo } = defineProps({
+const { getVideo, bars } = defineProps({
   /** @type {import('vue').PropType<() => HTMLVideoElement | null | undefined>} */
   getVideo: {
     type: Function,
     required: true
+  },
+  /** Parts of the picture that are not shown, see music/black-bars.js @type {import('vue').PropType<import('../../music/black-bars').Bars>} */
+  bars: {
+    type: Object,
+    default: () => ({ x: 0, y: 0 })
   }
 })
 
@@ -41,11 +46,16 @@ function makeCanvas(filter = 'none') {
   return context
 }
 
-/** @param {HTMLVideoElement} video @returns {DOMRect} without the black bars of the player */
-function pictureOf(video) {
+/** @param {HTMLVideoElement} video @returns {DOMRect} the part that is shown, in pixels of the video */
+function partOf({ videoWidth: width, videoHeight: height }) {
+  return new DOMRect(width * bars.x, height * bars.y, width * (1 - 2 * bars.x), height * (1 - 2 * bars.y))
+}
+
+/** @param {HTMLVideoElement} video @param {DOMRect} part @returns {DOMRect} its place, without the black bars of the player */
+function pictureOf(video, part) {
   const { x, y, width, height } = video.getBoundingClientRect()
-  const scale = Math.min(width / video.videoWidth, height / video.videoHeight)
-  const [w, h] = [video.videoWidth * scale, video.videoHeight * scale]
+  const scale = Math.min(width / part.width, height / part.height)
+  const [w, h] = [part.width * scale, part.height * scale]
   return new DOMRect(x + (width - w) / 2, y + (height - h) / 2, w, h)
 }
 
@@ -68,10 +78,11 @@ onMounted(() => {
     if (equal >= ENOUGH) { return }
 
     const light = canvas.value.getBoundingClientRect()
-    const picture = pictureOf(video)
+    const part = partOf(video)
+    const picture = pictureOf(video, part)
     const [perX, perY] = [width / light.width, height / light.height]
     const rows = stretchEdges(height, (picture.y - light.y) * perY, picture.height * perY, height)
-    small.drawImage(video, 0, 0, width, height)
+    small.drawImage(video, part.x, part.y, part.width, part.height, 0, 0, width, height)
     for (const column of stretchEdges(width, (picture.x - light.x) * perX, picture.width * perX, width)) {
       for (const row of rows) {
         stretched.drawImage(small.canvas, column.from, row.from, column.size, row.size, column.to, row.to, column.length, row.length)

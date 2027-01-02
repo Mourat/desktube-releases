@@ -18,6 +18,7 @@
         <AmbientLight
           v-if="clip.isShown && lightPower > 0"
           class="light ofVideo"
+          :bars="clip.bars"
           :get-video="() => songVideo?.getVideo()"
         />
         <div class="stage">

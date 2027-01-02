@@ -27,7 +27,9 @@ export const clip = shallowReactive({
   /** What is loaded now */
   lines: 0,
   /** All that the video has, the largest first @type {number[]} */
-  qualities: []
+  qualities: [],
+  /** Black bars in the picture of the video itself, which are not shown @type {import('./black-bars').Bars} */
+  bars: { x: 0, y: 0 }
 })
 export const hasClip = computed(() => !!song.value && clip.id === song.value.videoId)
 

@@ -855,7 +855,20 @@
   position: relative;
 }
 
+@property --bar-x {
+  inherits: false;
+  initial-value: 0;
+  syntax: '<number>';
+}
+
+@property --bar-y {
+  inherits: false;
+  initial-value: 0;
+  syntax: '<number>';
+}
+
 .coverPlace {
+  container-type: size;
   display: grid;
   flex: 1;
   min-block-size: 0;
@@ -889,14 +902,19 @@
   opacity: 0;
 }
 
+/* As large as the picture without its black bars, because what is cut would be seen in an empty place beside it */
 .songVideo {
-  block-size: 100%;
-  inline-size: 100%;
+  --shown: calc(var(--ratio) * (1 - 2 * var(--bar-x)) / (1 - 2 * var(--bar-y)));
+
+  aspect-ratio: var(--shown);
+  inline-size: min(100cqi, 100cqb * var(--shown));
   inset: 0;
+  margin: auto;
   object-fit: contain;
+  object-view-box: inset(calc(100% * var(--bar-y)) calc(100% * var(--bar-x)));
   opacity: 0;
   position: absolute;
-  transition: opacity 0.8s;
+  transition: opacity 0.8s, --bar-x 0.4s, --bar-y 0.4s;
 }
 
 .songVideo.isShown {

@@ -16,7 +16,7 @@ const TITLES = [
 const AUTHORS = ['Test Channel', 'A channel with quite a long name', 'Тестовый канал']
 const TEXTS = ['Nice!', 'A comment that is long enough to take a second line in the panel of a short.', 'First line<br>Second line<br><br>After an empty line', 'Комментарий на русском']
 
-export const files = Object.fromEntries(['wide.mp4', 'upright.mp4', 'wide.webm', 'sound.m4a'].map(name => {
+export const files = Object.fromEntries(['wide.mp4', 'upright.mp4', 'bars.mp4', 'pillars.mp4', 'wide.webm', 'sound.m4a'].map(name => {
   return [name, readFileSync(new URL(`media/${name}`, import.meta.url))]
 }))
 
@@ -316,7 +316,8 @@ function playerAnswer({ videoId: id, params, context }) {
   // The music video of song 12
   if (number === 512) { return { playabilityStatus: { status: 'UNPLAYABLE', reason: 'Not available in your country' } } }
   const paragraphs = Array.from({ length: 12 }, (_, index) => `Line ${index + 1} of the description.`)
-  const file = isUpright(id) ? 'upright.mp4' : 'wide.mp4'
+  // The videos of the songs 6, 15, 24 … and 9, 18, 27 … have black bars in the picture
+  const file = isUpright(id) ? 'upright.mp4' : (number > 500 && { 6: 'pillars.mp4', 0: 'bars.mp4' }[(number - 500) % 9]) || 'wide.mp4'
   const range = places => { const [start, end] = places.split('-'); return { start, end } }
   const format = (itag, name, rest) => {
     const { url, init, index } = source(name)
