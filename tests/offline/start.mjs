@@ -33,7 +33,7 @@ if (process.env.OFFLINE_ACCOUNT) {
   // This store has no encryption, so the app reads the file as plain text
   appArguments.push('--password-store=basic')
   writeFileSync(join(folder, 'account'), JSON.stringify({
-    client: {}, accessToken: 'offline', refreshToken: 'offline', expires: Date.now() + 86_400_000, name: 'Owner', handle: '@user-4', photo: 'https://yt3.ggpht.com/owner'
+    client: {}, accessToken: 'offline', refreshToken: 'offline', expires: Date.now() + 86_400_000, name: 'Owner', handle: '@owner', photo: 'https://yt3.ggpht.com/owner'
   }))
 }
 

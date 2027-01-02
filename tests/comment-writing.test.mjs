@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-const source = readFileSync(new URL('../src/renderer/helpers/api/comment-writing.js', import.meta.url), 'utf8')
-const { checkDone, commentRequest, deleteRequest, editRequest, parseCreated, replyRequest } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+import { checkDone, commentRequest, deleteRequest, editRequest, parseCreated, replyRequest } from '../src/renderer/helpers/api/comment-writing.js'
 
 const VIDEO = 'dQw4w9WgXcQ'
 const COMMENT = 'UgzABCDEFGHIJKLMNOPQ4AaABAg'

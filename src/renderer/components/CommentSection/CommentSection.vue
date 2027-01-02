@@ -145,7 +145,7 @@ import FtLoader from '../FtLoader/FtLoader.vue'
 import store from '../../store/index'
 
 import { copyToClipboard, getRelativeTimeFromDate, showToast } from '../../helpers/utils'
-import { getLocalCommunityPostComments, getLocalComments, parseLocalComment, parseLocalSubscriberCount } from '../../helpers/api/local'
+import { getAccountComments, getLocalCommunityPostComments, getLocalComments, parseLocalComment, parseLocalSubscriberCount } from '../../helpers/api/local'
 import { getOwnComments, isOwnComment, keepOwnComment } from '../../helpers/api/own-comments'
 
 const { t } = useI18n()
@@ -268,18 +268,48 @@ async function loadWithOwn() {
   const kept = getOwnComments(props.id).slice(0, MOST_OWN)
   const { comments, own } = await getLocalComments(props.id, kept.map(({ id }) => id))
 
-  ownComments = kept.map((comment, index) => own[index].comment
-    ? { ...own[index].comment, editParams: comment.editParams, isOwn: true }
-    : {
-        ...comment,
-        dataType: 'local',
-        isOwn: true,
-        isHidden: own[index].isHidden,
-        time: getRelativeTimeFromDate(comment.sentAt),
-        likes: 0,
-        numReplies: 0
-      })
+  ownComments = kept.map((comment, index) => withAnswer(comment, own[index].comment, own[index].isHidden))
   return comments
+}
+
+/**
+ * @param {import('../../helpers/api/own-comments').OwnComment} kept
+ * @param {import('../FtComment/FtComment.vue').Comment | undefined} loaded the same one as YouTube gives it now
+ * @param {boolean} isHidden
+ */
+function withAnswer(kept, loaded, isHidden) {
+  return loaded
+    ? { ...loaded, editParams: kept.editParams, isOwn: true }
+    : { ...kept, dataType: 'local', isOwn: true, isHidden, time: getRelativeTimeFromDate(kept.sentAt), likes: 0, numReplies: 0 }
+}
+
+/**
+ * All comments go through the account (owner). Without a sign-in, and when YouTube does not answer the account, as the site does
+ * @returns {Promise<import('../../helpers/api/local').CommentPage | null>}
+ */
+async function loadFromAccount() {
+  if (!store.getters.getSignedIn || props.isPostComments || localCommentsInstance) { return null }
+
+  const kept = getOwnComments(props.id).slice(0, MOST_OWN)
+  const page = await getAccountComments(props.id, { isNewest: sortNewest.value, commentId: kept[0]?.id })
+  if (page && !sortNewest.value) {
+    ownComments = kept.map((comment, index) => withAnswer(comment, page.comments.find(({ id }) => id === comment.id), index === 0))
+  }
+  return page
+}
+
+/**
+ * @param {import('../FtComment/FtComment.vue').Comment[]} comments
+ * @param {any} next
+ * @param {boolean} more
+ */
+function showPage(comments, next, more) {
+  findOwn(comments)
+  const isOther = ({ id }) => !ownComments.some(own => own.id === id)
+  commentData.value = [...ownComments, ...(more ? commentData.value : []).concat(comments).filter(isOther)]
+  nextPageToken.value = next
+  isLoading.value = false
+  showComments.value = true
 }
 
 /**
@@ -343,6 +373,14 @@ async function getMoreComments() {
  */
 async function getCommentDataLocal(more = false) {
   try {
+    const page = more
+      ? typeof nextPageToken.value === 'function' ? await nextPageToken.value() : null
+      : await loadFromAccount()
+    if (page) {
+      showPage(page.comments, page.more, more)
+      return
+    }
+
     /** @type {import('youtubei.js').YT.Comments} */
     let comments
     if (more) {
@@ -367,13 +405,7 @@ async function getCommentDataLocal(more = false) {
     const parsedComments = comments.contents
       .map(commentThread => parseLocalComment(commentThread.comment, commentThread))
 
-    findOwn(parsedComments)
-    const isOther = ({ id }) => !ownComments.some(own => own.id === id)
-    commentData.value = [...ownComments, ...(more ? commentData.value : []).concat(parsedComments).filter(isOther)]
-
-    nextPageToken.value = comments.has_continuation ? comments : null
-    isLoading.value = false
-    showComments.value = true
+    showPage(parsedComments, comments.has_continuation ? comments : null, more)
   } catch (err) {
     // region No comment detection
     // No comment related info when video info requested earlier in parent component

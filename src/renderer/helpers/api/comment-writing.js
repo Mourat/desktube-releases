@@ -3,6 +3,8 @@
  * The TV app itself only reads comments, so the parameters are built here as YouTube's web page sends them.
  */
 
+import { bytes, encode, number, string } from './protobuf.js'
+
 const SUCCEEDED = 'STATUS_SUCCEEDED'
 
 /**
@@ -95,14 +97,4 @@ function findFirst(node, key, isRight = () => true) {
     const found = findFirst(value, key, isRight)
     if (found) { return found }
   }
-}
-
-// Protobuf. shortcut: values and lengths up to 127, enough for ids of videos and comments
-
-const number = (field, value) => [field << 3, value]
-const bytes = (field, content) => [field << 3 | 2, content.length, ...content]
-const string = (field, text) => bytes(field, [...new TextEncoder().encode(text)])
-
-function encode(...fields) {
-  return encodeURIComponent(btoa(String.fromCharCode(...fields.flat())))
 }

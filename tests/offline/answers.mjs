@@ -120,7 +120,7 @@ export function answer(url, body, range) {
     if (pathname.endsWith('/search')) { return json(searchAnswer(JSON.parse(body).continuation)) }
     if (pathname.endsWith('/next')) {
       const { context, continuation, videoId } = JSON.parse(body)
-      if (context.client.clientName !== 'WEB') { return json(tvPage({})) }
+      if (context.client.clientName !== 'WEB') { return json(continuation ? tvComments(continuation) : tvPage({})) }
       return json(continuation ? comments(continuation) : nextAnswer(videoId))
     }
     if (pathname.includes('/comment/')) { return json(writtenComment(pathname, JSON.parse(body))) }
@@ -502,6 +502,38 @@ export function source(name) {
     init: `0-${places.moov[1]}`,
     index: places.sidx.join('-')
   }
+}
+
+/**
+ * As the TV app gets them, the form is that of a real answer. The user wrote "Old one" long before the app kept any comments
+ */
+function tvComments(continuation) {
+  const [, answered] = continuation.match(/^reply-(.+)/) ?? []
+  const plain = Buffer.from(decodeURIComponent(continuation), 'base64').toString('latin1')
+  const isFirst = plain.includes('comments-section')
+  const page = isFirst || answered ? 1 : Number(continuation.match(/\d+$/)[0])
+  const comment = (commentId, name, content, hasReplies) => ({ commentRenderer: {
+    commentId,
+    authorText: { simpleText: name },
+    authorThumbnail: { thumbnails: [{ url: `https://yt3.ggpht.com/${name.slice(1)}` }] },
+    contentText: { runs: content.split('<br>').flatMap((line, index) => index ? [{ text: '\n' }, { text: line }] : [{ text: line }]) },
+    publishedTimeText: { simpleText: '11 days ago (edited)' },
+    voteCount: { simpleText: '1.2K' },
+    ...hasReplies && { replyCount: 3, detailViewEndpoint: { showEngagementPanelEndpoint: { engagementPanel: { engagementPanelSectionListRenderer: {
+      content: { sectionListRenderer: { contents: [{ itemSectionRenderer: { continuations: [{ reloadContinuationData: { continuation: `reply-${commentId}` } }] } }] } }
+    } } } } }
+  } })
+  const thread = (...fields) => ({ commentThreadRenderer: { comment: comment(...fields) } })
+
+  const own = [...WRITTEN].filter(([id, content]) => !id.includes('.') && !content.includes('hidden')).map(([id, content]) => thread(id, '@owner', content))
+  const contents = answered
+    ? [comment(answered, '@user-9', 'The answered one'), ...numbers(1).slice(0, 3).map(number => comment(`${answered}.${number}`, `@user-${number}`, pick(TEXTS, number)))]
+    : [
+        { handoffInstructionRenderer: {} },
+        ...isFirst ? [thread('tv1-pinned', '@user-0', 'Pinned'), ...own, thread('tv1-old', '@owner', 'Old one', true)] : [],
+        ...numbers(page).slice(0, 20).map(number => thread(`tv${page}-${number}`, `@user-${number}`, pick(TEXTS, number), number % 2))
+      ]
+  return { continuationContents: { itemSectionContinuation: { contents, continuations: answered ? [] : [{ nextContinuationData: { continuation: `tvpage${page + 1}` } }] } } }
 }
 
 let written = 0

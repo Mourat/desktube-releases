@@ -35,7 +35,7 @@
     />
     <component
       :is="enableChannelLinks ? 'router-link' : 'div'"
-      :to="`/channel/${comment.authorId}`"
+      :to="authorLink"
       tabindex="-1"
     >
       <!-- Hide comment photo only if it isn't the video uploader -->
@@ -72,7 +72,7 @@
         :class="{
           commentOwner: comment.isOwner
         }"
-        :to="`/channel/${comment.authorId}`"
+        :to="authorLink"
       >
         {{ comment.author }}
       </component>
@@ -318,6 +318,11 @@ const hideCommentPhotos = computed(() => {
 })
 
 const enableChannelLinks = computed(() => !store.getters.getDisableChannelLinks)
+/** With the account YouTube tells only the name of an author */
+const authorLink = computed(() => {
+  const { author, authorId } = props.comment
+  return authorId ? `/channel/${authorId}` : { path: `/channel/${author}`, query: { url: `https://www.youtube.com/${author}` } }
+})
 
 /** @type {ComputedRef<Set<string>>} */
 const subscribedChannelIds = computed(() => {
@@ -418,6 +423,14 @@ async function getCommentRepliesLocal() {
   try {
     let commentThread = /** @type {LocalComment['replyToken']} */ (replyToken.value)
     if (commentThread == null) return
+
+    if (typeof commentThread === 'function') {
+      const { comments, more } = await commentThread()
+      replies.value = replies.value.concat(comments)
+      replyToken.value = more
+      showReplies.value = true
+      return
+    }
 
     /**
      * @typedef {Awaited<ReturnType<

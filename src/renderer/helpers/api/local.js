@@ -5,7 +5,7 @@ import { parseLooseJSON } from 'bgutils-js/utils'
 import { SEARCH_CHAR_LIMIT } from '../../../constants'
 import store from '../../store/index'
 import { isAccountAllowed, loadWithAccount, unlockAddresses } from './account-video'
-import { getContentLanguage, readInEnglish } from './content-language'
+import { accountRequest, getContentLanguage, readInEnglish } from './content-language'
 import { PlayerCache } from './PlayerCache'
 import {
   CHANNEL_HANDLE_REGEX,
@@ -18,6 +18,7 @@ import {
 } from '../utils'
 import { parseVideoClipsParams } from './shared'
 import { toEnglish } from './to-english'
+import { commentsToken, readComments, repliesToken } from './tv-comments'
 
 const TRACKING_PARAM_NAMES = [
   'utm_source',
@@ -1006,6 +1007,65 @@ export async function getLocalComments(id, ownIds = []) {
     })
   }
 }
+
+/** @typedef {{comments: LocalComment[], more: (() => Promise<CommentPage>) | null}} CommentPage */
+
+/**
+ * @param {string} id of a video
+ * @param {{isNewest: boolean, commentId?: string}} options
+ * @returns {Promise<CommentPage | null>} null when the account gets no comments: none are there, they are off, or YouTube refused
+ */
+export async function getAccountComments(id, options) {
+  try {
+    const page = await readAccountComments(commentsToken(id, options))
+    return page.comments.length > 0 ? page : null
+  } catch (error) {
+    console.warn('The account gets no comments', error)
+    return null
+  }
+}
+
+/**
+ * @param {string} continuation
+ * @param {string} [answeredId] the comment above its replies
+ * @returns {Promise<CommentPage>}
+ */
+async function readAccountComments(continuation, answeredId) {
+  const { comments, next } = readComments(await accountRequest('next', { continuation }))
+  return {
+    comments: comments.filter(({ commentId }) => commentId !== answeredId).map(parseAccountComment),
+    more: next ? () => readAccountComments(next, answeredId) : null
+  }
+}
+
+/** @param {object} comment @returns {LocalComment} */
+function parseAccountComment(comment) {
+  const replies = repliesToken(comment)
+  const numReplies = comment.replyCount ?? 0
+  return {
+    id: comment.commentId,
+    dataType: 'local',
+    author: comment.authorText?.simpleText ?? '',
+    authorId: comment.authorEndpoint?.browseEndpoint?.browseId ?? '',
+    authorThumb: comment.authorThumbnail?.thumbnails.at(-1)?.url ?? '',
+    isPinned: !!comment.pinnedCommentBadge,
+    isOwner: !!comment.authorIsChannelOwner,
+    isMember: false,
+    text: toCommentText(new Misc.Text(comment.contentText).runs ?? []),
+    isHearted: false,
+    hasOwnerReplied: false,
+    hasReplyToken: numReplies > 0 && !!replies,
+    replyToken: numReplies > 0 && replies ? () => readAccountComments(replies, comment.commentId) : null,
+    replyLevel: comment.commentId.includes('.') ? 1 : 0,
+    memberIconUrl: '',
+    time: toCommentTime(comment.publishedTimeText?.simpleText ?? comment.publishedTimeText?.runs?.[0].text),
+    likes: parseLocalSubscriberCount(comment.voteCount?.simpleText || '0'),
+    numReplies
+  }
+}
+
+const toCommentText = (runs) => Autolinker.link(parseLocalTextRuns(runs, 16, { looseChannelNameDetection: true }))
+const toCommentTime = (text = '') => getRelativeTimeFromDate(calculatePublishedDate(text.replace('(edited)', '').trim()) ?? 0, false)
 
 // I know `type & type` is typescript syntax and not valid jsdoc but I couldn't get @extends or @augments to work
 
@@ -2644,7 +2704,7 @@ export function mapLocalLegacyFormat(format) {
  * @property {boolean} isPinned
  * @property {boolean} hasOwnerReplied
  * @property {boolean} hasReplyToken
- * @property {(YTNodes.CommentThread | Misc.CommentsContinuation)?} replyToken
+ * @property {(YTNodes.CommentThread | Misc.CommentsContinuation | (() => Promise<CommentPage>))?} replyToken a function: read with the account
  * @property {number} replyLevel
  * @property {string} memberIconUrl
  * @property {number | null} numReplies
@@ -2681,14 +2741,14 @@ export function parseLocalComment(comment, commentThread = undefined) {
     isPinned: comment.is_pinned,
     isOwner: !!comment.author_is_channel_owner,
     isMember: !!comment.is_member,
-    text: Autolinker.link(parseLocalTextRuns(commentTextRuns, 16, { looseChannelNameDetection: true })),
+    text: toCommentText(commentTextRuns),
     isHearted: !!comment.is_hearted,
     hasOwnerReplied,
     hasReplyToken,
     replyToken,
     replyLevel: comment.reply_level ?? 0,
     memberIconUrl: comment.member_badge?.url ?? '',
-    time: getRelativeTimeFromDate(calculatePublishedDate((comment.published_time ?? '').replace('(edited)', '').trim()) ?? 0, false),
+    time: toCommentTime(comment.published_time),
     likes: parseLocalSubscriberCount(comment.like_count?.trim() || '0'),
     numReplies
   }
