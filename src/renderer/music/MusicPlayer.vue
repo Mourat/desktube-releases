@@ -18,7 +18,7 @@
         <AmbientLight
           v-if="clip.isShown && lightPower > 0"
           class="light ofVideo"
-          :bars="clip.bars"
+          :bars="cut"
           :get-video="() => songVideo?.getVideo()"
         />
         <div class="stage">
@@ -59,24 +59,44 @@
                 <FontAwesomeIcon :icon="['fas', isVideoOn ? 'images' : 'yt-music-video']" />
                 {{ isFinding || isVideoOn && !clip.isShown ? t('App.Video is loading') : isVideoOn ? t('App.Cover') : t('App.Video of the song') }}
               </button>
-              <select
-                v-if="clip.isShown && clip.qualities.length > 1"
-                class="toolPill quality"
-                :aria-label="t('App.Quality')"
-                :title="t('App.Quality')"
-                :value="clip.lines"
-                @change="clip.wantedLines = Number($event.target.value)"
-              >
-                <option
-                  v-for="lines in clip.qualities"
-                  :key="lines"
-                  :value="lines"
+              <template v-if="clip.isShown && clip.qualities.length > 1">
+                <button
+                  class="toolPill"
+                  type="button"
+                  popovertarget="musicQuality"
+                  aria-haspopup="menu"
+                  :aria-label="`${t('App.Quality')}: ${clip.lines}p`"
+                  :title="t('App.Quality')"
                 >
-                  {{ `${lines}p` }}
-                </option>
-              </select>
+                  {{ `${clip.lines}p` }}
+                </button>
+                <!-- Not a select: the system draws its list, white with white letters on Linux -->
+                <div
+                  id="musicQuality"
+                  ref="qualityMenu"
+                  class="toolPanel qualities"
+                  popover
+                  role="menu"
+                  :aria-label="t('App.Quality')"
+                  @toggle="focusQuality"
+                >
+                  <button
+                    v-for="lines in clip.qualities"
+                    :key="lines"
+                    type="button"
+                    role="menuitemradio"
+                    :aria-checked="lines === clip.lines"
+                    @click="chooseQuality(lines)"
+                    @keydown.up.prevent="$event.currentTarget.previousElementSibling?.focus()"
+                    @keydown.down.prevent="$event.currentTarget.nextElementSibling?.focus()"
+                  >
+                    <FontAwesomeIcon :icon="['fas', 'check']" />
+                    {{ `${lines}p` }}
+                  </button>
+                </div>
+              </template>
               <button
-                v-for="{ key, label, icon, act, isOn } in tools"
+                v-for="{ key, label, icon, act, isOn, isDisabled } in tools"
                 :key="key"
                 class="toolButton"
                 :class="key"
@@ -84,6 +104,7 @@
                 :aria-label="label"
                 :aria-pressed="isOn ?? null"
                 :title="label"
+                :disabled="isDisabled"
                 @click="act"
               >
                 <FontAwesomeIcon :icon="['fas', icon]" />
@@ -99,7 +120,7 @@
               </button>
               <div
                 id="musicLight"
-                class="lightPanel"
+                class="toolPanel"
                 popover
               >
                 <LightSettings is-music />
@@ -273,7 +294,7 @@ import store from '../store/index'
 import { isAppShown } from '../helpers/app-shown'
 import { formatDurationAsTimestamp, showToast } from '../helpers/utils'
 import { openMenu, pageAddress, songToAdd } from './addresses'
-import { clip, hasClip, wantClip } from './clip'
+import { clip, cut, hasClip, wantClip } from './clip'
 import { coverAddress } from './offline'
 import {
   hasNext, isGoing, music, playAt, playMix, playNext, playPrevious, playVersion, seek, song, togglePlay, toggleRepeat, toggleShuffle
@@ -366,6 +387,15 @@ const tools = computed(() => [
   { key: 'save', label: t('App.Add to playlist'), icon: 'yt-bookmark', act: () => { songToAdd.value = song.value } },
   song.value.artistId && { key: 'artistPage', label: t('App.Go to artist'), icon: 'yt-person-circle', act: () => openPage(song.value.artistId) },
   song.value.albumId && { key: 'albumPage', label: t('App.Go to album'), icon: 'music', act: () => openPage(song.value.albumId) },
+  // For the first time (owner, 2027-01-02), to see whether the player finds the bars rightly
+  clip.isShown && {
+    key: 'bars',
+    label: !clip.bars.x && !clip.bars.y ? t('App.No black bars') : clip.hasBars ? t('App.Hide black bars') : t('App.Show black bars'),
+    icon: 'crop-simple',
+    isOn: clip.hasBars,
+    isDisabled: !clip.bars.x && !clip.bars.y,
+    act: () => { clip.hasBars = !clip.hasBars }
+  },
   { key: 'whole', label: t('App.Whole screen'), icon: 'expand', isOn: isWhole.value, act: toggleWhole }
 ].filter(Boolean))
 
@@ -440,6 +470,19 @@ function wake() {
   if (isWhole.value) { idleTimer = setTimeout(() => { isIdle.value = true }, IDLE_AFTER) }
 }
 
+const qualityMenu = useTemplateRef('qualityMenu')
+
+/** @param {ToggleEvent} event */
+function focusQuality({ newState }) {
+  if (newState === 'open') { qualityMenu.value.querySelector('[aria-checked="true"]')?.focus({ focusVisible: false }) }
+}
+
+/** @param {number} lines */
+function chooseQuality(lines) {
+  qualityMenu.value.hidePopover()
+  clip.wantedLines = lines
+}
+
 /** As in the player of videos */
 function pressVideo() {
   if (!clip.isShown) { return }
@@ -487,7 +530,8 @@ function handleKey(event) {
     f: music.isOpen ? toggleWhole : null,
     ArrowLeft: () => seekSoon(position.value - SEEK_STEP),
     ArrowRight: () => seekSoon(position.value + SEEK_STEP),
-    Escape: music.isOpen ? () => { music.isOpen = false } : null,
+    // It closes an open menu first
+    Escape: music.isOpen && !document.querySelector(':popover-open') ? () => { music.isOpen = false } : null,
     N: shiftKey && hasNext.value ? playNext : null,
     P: shiftKey ? playPrevious : null
   }[key]

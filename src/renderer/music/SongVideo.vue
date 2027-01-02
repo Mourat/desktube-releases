@@ -3,7 +3,7 @@
     ref="video"
     class="songVideo"
     :class="{ isShown: clip.isShown }"
-    :style="{ '--bar-x': clip.bars.x, '--bar-y': clip.bars.y, '--ratio': ratio }"
+    :style="{ '--bar-x': cut.x, '--bar-y': cut.y, '--ratio': ratio }"
     muted
     playsinline
     disablepictureinpicture
@@ -17,7 +17,7 @@ import { useI18n } from 'vue-i18n'
 
 import { showToast } from '../helpers/utils'
 import { createBarWatch, findBars } from './black-bars'
-import { clip, failClip, isClipGoing, wantedLines } from './clip'
+import { clip, cut, failClip, isClipGoing, wantedLines } from './clip'
 import { followSound } from './song-video'
 
 const { id } = defineProps({

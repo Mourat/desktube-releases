@@ -968,12 +968,6 @@
   padding-inline: 16px;
 }
 
-/* Its list is drawn by the system */
-.quality {
-  appearance: none;
-  color-scheme: dark;
-}
-
 .toolButton {
   font-size: 18px;
   inline-size: 40px;
@@ -985,13 +979,18 @@
   background-color: var(--tonal-hover-color);
 }
 
+.toolButton:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
 .toolButton[aria-pressed='true'] {
   background-color: #fff;
   color: #0f0f0f;
 }
 
 /* Over the button that opens it */
-.lightPanel {
+.toolPanel {
   background-color: #282828;
   border: 0;
   border-radius: 12px;
@@ -1002,14 +1001,25 @@
   padding-block: 8px;
   padding-inline: 16px;
   position-area: block-start;
-  position-try-fallbacks: --light-panel-left;
+  position-try-fallbacks: --tool-panel-left;
 }
 
-@position-try --light-panel-left {
+@position-try --tool-panel-left {
   position-area: block-start span-inline-start;
 }
 
-.lightPanel .pure-material-slider {
+.toolPanel.qualities {
+  inline-size: max-content;
+  max-block-size: 60vb;
+  overflow-block: auto;
+  padding-inline: 0;
+}
+
+.qualities [aria-checked='false'] svg {
+  visibility: hidden;
+}
+
+.toolPanel .pure-material-slider {
   inline-size: 100%;
   margin: 0;
 }
@@ -1221,6 +1231,7 @@
 }
 
 .songMenu button,
+.qualities button,
 .playlistChoice button {
   align-items: center;
   background: none;
@@ -1239,11 +1250,14 @@
 
 .songMenu button:hover,
 .songMenu button:focus-visible,
+.qualities button:hover,
+.qualities button:focus-visible,
 .playlistChoice button:hover {
   background-color: var(--tonal-hover-color);
 }
 
 .songMenu svg,
+.qualities svg,
 .playlistChoice svg {
   block-size: 20px;
   flex: none;
