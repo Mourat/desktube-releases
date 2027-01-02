@@ -35,10 +35,17 @@ test('the soft line at the edge belongs to the bar, a picture that is only darke
   assert.deepEqual(find((x, y) => y < 20 || y > 159 ? 0 : y === 20 || y === 159 ? 60 : 90), [20, true, 20, true])
 })
 
-test('a title on black and a picture that slowly gets lighter have no edge', () => {
-  assert.deepEqual(find((x, y) => x > 130 && x < 189 && y > 39 && y < 140 ? 200 : 0), [40, false, 40, false])
+test('a picture that slowly gets lighter has no edge, and a title on black is too far from it', () => {
   assert.equal(find((x, y) => y)[1], false)
   assert.deepEqual(last(createBarWatch(), ...times(30, bar(0.2, false))), NO_BARS)
+  const title = find((x, y) => x > 130 && x < 189 && y > 69 && y < 110 ? 200 : 0)
+  assert.deepEqual(title, [70, true, 70, true])
+  assert.deepEqual(last(createBarWatch(), ...times(30, bar(title[0] / HEIGHT))), NO_BARS)
+})
+
+test('a spot of light shows the edge of a dark video', () => {
+  assert.deepEqual(find((x, y) => y < 20 || y > 159 ? 0 : x > 100 && x < 125 ? 60 : 22), [20, true, 20, true])
+  assert.deepEqual(find((x, y) => y < 20 || y > 159 ? 0 : x > 100 && x < 110 ? 60 : 22), [20, false, 20, false])
 })
 
 test('bars are cut after four edges', () => {
@@ -76,6 +83,6 @@ test('what appears in a bar is shown at once', () => {
   const watch = createBarWatch()
   assert.deepEqual(last(watch, ...times(4, bar(0.13))), CUT)
   assert.deepEqual(last(watch, none), NO_BARS)
-  assert.deepEqual(last(watch, ...times(19, bar(0.13))), NO_BARS)
+  assert.deepEqual(last(watch, ...times(9, bar(0.13))), NO_BARS)
   assert.deepEqual(last(watch, bar(0.13)), CUT)
 })

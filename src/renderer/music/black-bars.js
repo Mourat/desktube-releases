@@ -15,9 +15,12 @@ const BLACK = 28
 const LEAST = 0.02
 /** More than this is a dark scene: 21:9 in 4:3 has 0.22 */
 const MOST = 0.3
-/** The edge of a bar is a straight line: so much of the picture beside it is light. A title on black has no such edge, a dark scene seldom */
-const EDGE = 0.2
-const LIGHT = 42
+/**
+ * The edge of a bar is seen when so much of the picture beside it is light. Of a dark video it is not more
+ * (three real ones, 2027-01-02: cut after 3 s from any place, and nothing is cut from the same ones without bars)
+ */
+const EDGE = 0.05
+const LIGHT = 34
 /** Two bars of a video differ by a few lines. More than this is a dark part of the picture */
 const DIFFERENCE = 0.01
 /** The edge is soft: such a line is darker than this share of the picture beside it */
@@ -27,7 +30,7 @@ const SAME = 0.006
 /** So many edges are needed on each side. There are two pictures in a second */
 const NEEDED = 4
 /** The same after something was in the bars, for example words */
-const NEEDED_AGAIN = 20
+const NEEDED_AGAIN = 10
 /** Bars are looked for in the first 15 s only: a cut in the middle of a video disturbs more than the bars */
 const PICTURES = 30
 
