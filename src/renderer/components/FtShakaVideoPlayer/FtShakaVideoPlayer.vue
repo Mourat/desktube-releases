@@ -159,6 +159,7 @@ import { VoiceOverButton } from './player-components/VoiceOverButton.js'
 import { TheatreModeButton } from './player-components/TheatreModeButton.js'
 import { AmbientLightToggle } from './player-components/AmbientLightToggle.js'
 import { AutoplayToggle } from './player-components/AutoplayToggle.js'
+import { CaptionsButton } from './player-components/CaptionsButton.js'
 import { SkipButton } from './player-components/SkipButton.js'
 
 import { adaptQuality, LITTLE, speedMeter } from '../../helpers/player/adapt-quality.js'
@@ -909,6 +910,7 @@ const uiConfig = computed(() => {
     uiConfig.controlPanelElements.push(
       'ft_screenshot',
       'ft_autoplay_toggle',
+      'ft_captions',
       'overflow_menu',
       'picture_in_picture',
       'ft_theatre_mode',
@@ -1940,6 +1942,24 @@ function registerAudioTrackSelection() {
   shakaOverflowMenu.registerElement('ft_audio_tracks', audioTrackSelectionFactory)
 }
 
+let lastCaption = null
+
+/** The first one is in the language of the user. The choice stays for the next videos, as on youtube.com */
+function toggleCaptions() {
+  const tracks = player.getTextTracks()
+  const active = tracks.find(track => track.active)
+  if (active) { lastCaption = active.label }
+
+  player.selectTextTrack(active ? null : tracks.find(({ label }) => label === lastCaption) ?? tracks[0])
+  store.dispatch('updateEnableSubtitlesByDefault', !active)
+}
+
+function registerCaptionsButton() {
+  shakaControls.registerElement('ft_captions', {
+    create: (rootElement, controls) => new CaptionsButton(toggleCaptions, rootElement, controls)
+  })
+}
+
 function registerAutoplayToggle() {
   events.addEventListener('toggleAutoplay', () => {
     emit('toggle-autoplay')
@@ -2161,6 +2181,8 @@ function registerSkipButtons() {
 function cleanUpCustomPlayerControls() {
   shakaControls.registerElement('ft_audio_tracks', null)
   shakaOverflowMenu.registerElement('ft_audio_tracks', null)
+
+  shakaControls.registerElement('ft_captions', null)
 
   shakaControls.registerElement('ft_autoplay_toggle', null)
   shakaOverflowMenu.registerElement('ft_autoplay_toggle', null)
@@ -2471,6 +2493,7 @@ const buttonWithTooltipClasses = [
   'shaka-pip-button',
   'full-window-button',
   'theatre-button',
+  'captions-button',
   'screenshot-button',
 ]
 function blurTooltipButtons() {
@@ -2628,16 +2651,9 @@ function keyboardShortcutHandler(event) {
     case KeyboardShortcuts.VIDEO_PLAYER.GENERAL.CAPTIONS: {
       // Toggle caption/subtitles
 
-      const textTracks = player.getTextTracks()
-      if (textTracks.length > 0) {
+      if (player.getTextTracks().length > 0) {
         event.preventDefault()
-
-        if (textTracks.some(track => track.active)) {
-          player.selectTextTrack(null)
-        } else {
-          player.selectTextTrack(textTracks[0])
-        }
-
+        toggleCaptions()
         showOverlayControls()
       }
       break
@@ -3033,6 +3049,7 @@ onMounted(async () => {
   registerScreenshotButton()
   registerAudioTrackSelection()
   registerAutoplayToggle()
+  registerCaptionsButton()
   registerAmbientLightToggle()
 
   registerTheatreModeButton()

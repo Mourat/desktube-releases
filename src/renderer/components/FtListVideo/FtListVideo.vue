@@ -38,6 +38,7 @@
           class="thumbnailImage"
           :class="{ blur: blurThumbnails }"
           alt=""
+          @load="checkThumbnail"
         >
       </RouterLink>
       <VideoPreview
@@ -781,6 +782,13 @@ function handleOptionsClick(option) {
   }
 }
 
+const hasLargeThumbnail = ref(true)
+
+/** YouTube answers with a grey picture, 120 pixels wide, when a video has no large one @param {Event} event */
+function checkThumbnail({ target }) {
+  if (target.naturalWidth <= 120 && target.src.endsWith('/hq720.jpg')) { hasLargeThumbnail.value = false }
+}
+
 const thumbnail = computed(() => {
   if (thumbnailPreference.value === 'hidden') {
     return thumbnailPlaceholder
@@ -800,7 +808,7 @@ const thumbnail = computed(() => {
     case 'end':
       return `${baseUrl}/vi/${id.value}/mq3.jpg`
     default:
-      return `${baseUrl}/vi/${id.value}/mqdefault.jpg`
+      return `${baseUrl}/vi/${id.value}/${hasLargeThumbnail.value && props.appearance === 'result' ? 'hq720' : 'mqdefault'}.jpg`
   }
 })
 
