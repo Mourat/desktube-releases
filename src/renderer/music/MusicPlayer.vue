@@ -122,13 +122,14 @@
                 </button>
                 <input
                   type="range"
-                  min="0"
+                  min="5"
                   max="100"
                   step="5"
-                  :value="lightPower * 100"
-                  :style="{ '--part': `${lightPower * 100}%` }"
+                  :value="store.getters.getMusicLight"
+                  :disabled="lightPower === 0"
+                  :style="{ '--part': `${(store.getters.getMusicLight - 5) / 0.95}%` }"
                   :aria-label="t('App.Music light strength')"
-                  @input="changeLight($event.target.valueAsNumber)"
+                  @input="store.dispatch('updateMusicLight', $event.target.valueAsNumber)"
                 >
               </div>
             </div>
@@ -372,13 +373,6 @@ const queueLabel = computed(() => isQueueOpen.value ? t('App.Hide songs') : t('A
 const queue = useTemplateRef('queue')
 const songVideo = useTemplateRef('songVideo')
 const lightPower = computed(() => store.getters.getMusicLightOn ? store.getters.getMusicLight / 100 : 0)
-
-/** @param {number} value 0 switches the light off and keeps the brightness for the next time, as with the volume */
-function changeLight(value) {
-  store.dispatch('updateMusicLightOn', value > 0)
-  if (value > 0) { store.dispatch('updateMusicLight', value) }
-}
-
 const openLabel = computed(() => music.isOpen ? t('App.Close player') : t('App.Open player'))
 
 const mainButtons = computed(() => [

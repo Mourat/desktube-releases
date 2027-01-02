@@ -1005,7 +1005,7 @@
   color: #0f0f0f;
 }
 
-/* The brightness comes out of the button under the mouse, as the volume in the player of videos.
+/* The brightness comes out of the button under the mouse, as the volume in the player of videos. Only while the light is on.
    The margin takes back the width, so the centred row stays in its place */
 .lightTool {
   align-items: center;
@@ -1020,7 +1020,7 @@
   z-index: 1;
 }
 
-.lightTool:is(:hover, :active, :has(:focus-visible)) {
+.lightTool:has([aria-pressed='true']):is(:hover, :active, :has(:focus-visible)) {
   inline-size: 152px;
   margin-inline-end: -112px;
 }
