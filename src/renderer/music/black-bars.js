@@ -3,7 +3,7 @@
  * Nothing but black may be cut (owner), so in doubt the bars stay.
  * This file has no imports, so that the tests can use it without a build.
  * @typedef {{ top: number, bottom: number, left: number, right: number }} Bars the share of the picture that each bar takes
- * @typedef {{ size: number, hasEdge: boolean, light: number }} Dark how far it is black from one side, whether that ends with the straight edge of a picture, and how light it is there
+ * @typedef {{ size: number, clean: number, light: number }} Dark how far it is black from one side, how far that is clean black, and which share of the line beside it is light
  */
 
 /** @type {Bars} */
@@ -23,8 +23,11 @@ const MOST = 0.3
  */
 const EDGE = 0.05
 const LIGHT = 34
-/** A title on black does not move, and is no picture with bars: so much the light beside the edge has to change before it counts again */
-const MOVED = 0.5
+/**
+ * A title stands on black that is clean on all four sides, real bars are only on two (Queen, "I Want to Break Free" and Rammstein, "Engel").
+ * There the edge has to be as long as the one of a picture: a title has 0.17 at most
+ */
+const EDGE_ON_BLACK = 0.5
 /** Two bars of a video differ by a few lines. More than this is a dark part of the picture */
 const DIFFERENCE = 0.01
 /** The edge is soft: such a line is darker than this share of the picture beside it */
@@ -63,7 +66,8 @@ export function findBars({ data, width, height }, isSideways = false) {
     const isSoft = line => average(side(line), one => one) <= average(side(line + beside), one => one) * SOFT
     let black = 0
     while (black < lines / 2 && isBelow(black, BLACK)) { black++ }
-    const isClean = Array.from({ length: Math.max(0, black - most) }, (_, line) => line).every(line => isBelow(line, CLEAN))
+    let clean = 0
+    while (clean < black && isBelow(clean, CLEAN)) { clean++ }
     let size = black
     if (black) {
       while (size < black + most && isSoft(size)) { size++ }
@@ -72,8 +76,8 @@ export function findBars({ data, width, height }, isSideways = false) {
     return {
       // Half a line more, otherwise the enlarged picture takes some black from the line outside
       size: size && (size + 0.5) / lines,
-      hasEdge: isClean && average(side(size + beside), one => one < LIGHT ? 0 : 1) > EDGE,
-      light: average(side(size + beside), one => one)
+      clean: clean / lines,
+      light: clean < black - most ? 0 : average(side(size + beside), one => one < LIGHT ? 0 : 1)
     }
   })
 }
@@ -86,12 +90,11 @@ function watchPair() {
   let cut = [0, 0]
   /** @type {[number[], number[]]} */
   let edges = [[], []]
-  const lights = [-1, -1]
   let needed = NEEDED
   let pictures = 0
 
-  /** @param {[Dark, Dark]} found @returns {number[]} what to cut now */
-  return (found) => {
+  /** @param {[Dark, Dark]} found @param {[Dark, Dark]} others the two other sides @returns {number[]} what to cut now */
+  return (found, others) => {
     // Something is in the bar: shown at once
     if (found.some(({ size }, i) => size < cut[i] - SAME)) {
       cut = [0, 0]
@@ -100,13 +103,11 @@ function watchPair() {
     }
     if (++pictures > PICTURES) { return cut }
 
+    const least = others.every(({ clean }) => clean > LEAST) ? EDGE_ON_BLACK : EDGE
     edges = edges.map((sizes, i) => {
       // Where there was a picture, there is no bar
       const possible = sizes.filter(size => size - found[i].size < SAME)
-      const { size, hasEdge, light } = found[i]
-      if (!hasEdge || Math.abs(light - lights[i]) < MOVED) { return possible }
-      lights[i] = light
-      return [...possible, size].slice(-NEEDED_AGAIN)
+      return (found[i].light > least ? [...possible, found[i].size] : possible).slice(-NEEDED_AGAIN)
     })
     const sizes = edges.map(middle)
     if (edges.every((one, i) => one.filter(size => Math.abs(size - sizes[i]) < SAME).length >= needed)) {
@@ -121,7 +122,7 @@ export function createBarWatch() {
   const [watchRows, watchColumns] = [watchPair(), watchPair()]
   let bars = NO_BARS
   return (rows, columns) => {
-    const [[top, bottom], [left, right]] = [watchRows(rows), watchColumns(columns)]
+    const [[top, bottom], [left, right]] = [watchRows(rows, columns), watchColumns(columns, rows)]
     const now = { top, bottom, left, right }
     if (Object.keys(now).some(side => now[side] !== bars[side])) { bars = now }
     return bars
