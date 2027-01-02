@@ -13,6 +13,10 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+
+  /* The wheel does not move the page behind. Its scroll bar stays, else the page would become wider and jump */
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .promptCard {
