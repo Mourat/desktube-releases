@@ -315,33 +315,44 @@
   min-width: 260px;
 }
 
-/* A switch in the menu, as on youtube.com */
+/* A switch in the menu, as on youtube.com. The gap is a border, which is equally wide on all sides at a scale of 125 % too */
 :deep(.menuSwitch) {
   flex: none;
   box-sizing: border-box;
   width: 36px;
   height: 20px;
-  padding: 2px;
+  border: 2px solid transparent;
   border-radius: 10px;
-  background-color: rgb(255 255 255 / 30%);
+  background: rgb(255 255 255 / 30%) border-box;
 }
 
 :deep(.menuSwitch::before) {
   content: '';
+  position: relative;
+  left: 100%;
   display: block;
-  width: 16px;
-  height: 16px;
+  height: 100%;
+  aspect-ratio: 1;
   border-radius: 50%;
   background-color: #fff;
-  transition: transform 0.15s;
+  transform: translateX(-100%);
+  transition: 0.15s;
+  transition-property: left, transform;
 }
 
 :deep([aria-checked='false'] .menuSwitch) {
   background-color: rgb(255 255 255 / 15%);
 }
 
-:deep([aria-checked='true'] .menuSwitch::before) {
-  transform: translateX(16px);
+:deep([aria-checked='false'] .menuSwitch::before) {
+  left: 0;
+  transform: none;
+}
+
+/* The mark on the gear: the letters themselves stand in the middle, not their line */
+:deep(.shaka-overflow-quality-mark) {
+  padding: 2.5px 2px;
+  text-box: trim-both cap alphabetic;
 }
 
 /* A short: round buttons at the top, only the progress line at the bottom, as on youtube.com */
