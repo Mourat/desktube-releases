@@ -280,7 +280,7 @@
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
 import AmbientLight from '../components/AmbientLight/AmbientLight.vue'
 import LightSettings from '../components/LightSettings/LightSettings.vue'
@@ -312,7 +312,6 @@ const NAMED_FOR = 5000
 const VOLUME_NAME = 'music-volume'
 
 const { t } = useI18n()
-const route = useRoute()
 const router = useRouter()
 
 const formatTime = (seconds) => formatDurationAsTimestamp(Math.floor(seconds))
@@ -516,7 +515,8 @@ watch([() => music.isOpen, () => music.index], async ([isOpen]) => {
   await nextTick()
   queue.value?.children[music.index]?.scrollIntoView({ block: 'nearest' })
 })
-watch(() => route.fullPath, () => { music.isOpen = false })
+// Also when the page is the one behind the player already, for example the same search again
+const stopClosing = router.afterEach(() => { music.isOpen = false })
 
 /** As on YouTube @param {KeyboardEvent} event */
 function handleKey(event) {
@@ -544,6 +544,7 @@ function handleKey(event) {
 const listeners = { keydown: handleKey, fullscreenchange: handleFullscreen, pointermove: wake }
 onMounted(() => Object.entries(listeners).forEach(([name, listener]) => document.addEventListener(name, listener)))
 onBeforeUnmount(() => {
+  stopClosing()
   Object.entries(listeners).forEach(([name, listener]) => document.removeEventListener(name, listener))
   wideWindow.onchange = null
   clearTimeout(seekTimer)

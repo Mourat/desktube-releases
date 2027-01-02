@@ -1,5 +1,7 @@
 import { ref } from 'vue'
 
+import { music, song } from '../../music/player'
+
 const STORAGE_KEY = 'menuExpanded'
 
 /** Narrower windows have the bar at the bottom, and the menu opens above the page. Else it narrows the page (the site needs 1312px for that) */
@@ -18,9 +20,12 @@ export const isMenuExpanded = () => expandedByUser.value && isWide.value
 /** @param {string} path */
 export const isWatchPath = (path) => path.startsWith('/watch/')
 
+/** There is no room beside a video, and the large music player lies over the page @param {string} path of the current page */
+export const opensAbove = (path) => isWatchPath(path) || (music.isOpen && !!song.value)
+
 /** @param {string} path of the current page */
 export function toggleMenu(path) {
-  if (isDrawerOpen.value || isWatchPath(path) || !isWide.value) {
+  if (isDrawerOpen.value || opensAbove(path) || !isWide.value) {
     isDrawerOpen.value = !isDrawerOpen.value
   } else {
     expandedByUser.value = !expandedByUser.value

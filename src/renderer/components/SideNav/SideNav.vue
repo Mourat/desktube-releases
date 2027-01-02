@@ -13,8 +13,8 @@
     <div
       v-if="isDrawerOpen"
       class="navDrawer"
-      @click.self="isDrawerOpen = false"
-      @keydown.esc="isDrawerOpen = false"
+      @click="closeByClick"
+      @keydown.esc.stop="isDrawerOpen = false"
     >
       <nav class="drawer">
         <MenuButton class="drawerHeader" />
@@ -44,6 +44,11 @@ const expanded = computed(isMenuExpanded)
 const onWatchPage = computed(() => isWatchPath(route.path))
 
 watch(() => route.fullPath, () => { isDrawerOpen.value = false })
+
+/** Beside the menu, or on a link: it can lead to this page or to another tab @param {MouseEvent} event */
+function closeByClick({ target, currentTarget }) {
+  if (target === currentTarget || target.closest('a')) { isDrawerOpen.value = false }
+}
 
 /** @param {HTMLElement} element */
 function focusButton(element) {

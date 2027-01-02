@@ -38,13 +38,13 @@ import { useRoute, useRouter } from 'vue-router'
 import store from '../../store/index'
 
 import { translateWindowTitle } from '../../helpers/strings'
-import { isDrawerOpen, isMenuExpanded, isWatchPath, toggleMenu } from './menu'
+import { isDrawerOpen, isMenuExpanded, opensAbove, toggleMenu } from './menu'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-const isOpen = computed(() => isDrawerOpen.value || (isMenuExpanded() && !isWatchPath(route.path)))
+const isOpen = computed(() => isDrawerOpen.value || (isMenuExpanded() && !opensAbove(route.path)))
 const label = computed(() => isOpen.value ? t('Compact side navigation') : t('Expand side navigation'))
 
 /** Where the menu is on its way to: several turns of the wheel add up */
