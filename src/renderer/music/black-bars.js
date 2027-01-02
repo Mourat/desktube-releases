@@ -3,7 +3,8 @@
  * Nothing but black may be cut (owner), so in doubt the bars stay.
  * This file has no imports, so that the tests can use it without a build.
  * @typedef {{ top: number, bottom: number, left: number, right: number }} Bars the share of the picture that each bar takes
- * @typedef {{ size: number, clean: number, light: number }} Dark how far it is black from one side, how far that is clean black, and which share of the line beside it is light
+ * @typedef {{ size: number, clean: number, light: number, isLong: boolean, lines: number }} Dark how far it is black from one side, how far that is clean black,
+ * which share of the line beside it is light, whether most of that line is a picture, if only a dark one, and how many lines there are
  */
 
 /** @type {Bars} */
@@ -28,6 +29,12 @@ const LIGHT = 34
  * There the edge has to be as long as the one of a picture: a title has 0.17 at most
  */
 const EDGE_ON_BLACK = 0.5
+/** Beside clean black such a level is a picture already. A dark film in a frame has it along 0.65 of the line, a title along 0.17 */
+const FAINT = 20
+/** The black around a picture that has shrunk is the same on all sides, and it grows again (Michael Jackson, "Billie Jean": 0.006). In another frame it differs by 0.011 */
+const SAME_AROUND = 0.008
+/** The same in points of the video (owner) */
+const SAME_POINTS = 3
 /** Two bars of a video differ by a few lines. More than this is a dark part of the picture */
 const DIFFERENCE = 0.01
 /** The edge is soft: such a line is darker than this share of the picture beside it */
@@ -77,7 +84,9 @@ export function findBars({ data, width, height }, isSideways = false) {
       // Half a line more, otherwise the enlarged picture takes some black from the line outside
       size: size && (size + 0.5) / lines,
       clean: clean / lines,
-      light: clean < black - most ? 0 : average(side(size + beside), one => one < LIGHT ? 0 : 1)
+      light: clean < black - most ? 0 : average(side(size + beside), one => one < LIGHT ? 0 : 1),
+      isLong: clean > lines * LEAST && average(side(size + beside), one => one < FAINT ? 0 : 1) > EDGE_ON_BLACK,
+      lines
     }
   })
 }
@@ -103,7 +112,11 @@ function watchPair() {
     }
     if (++pictures > PICTURES) { return cut }
 
-    const least = others.every(({ clean }) => clean > LEAST) ? EDGE_ON_BLACK : EDGE
+    const isOnBlack = others.every(({ clean }) => clean > LEAST)
+    // Two of the four sides of a frame must not go alone, see watchFrame
+    const isFramed = isOnBlack && others.some(({ light }) => light > EDGE)
+    if (isFramed) { return cut }
+    const least = isOnBlack ? EDGE_ON_BLACK : EDGE
     edges = edges.map((sizes, i) => {
       // Where there was a picture, there is no bar
       const possible = sizes.filter(size => size - found[i].size < SAME)
@@ -117,12 +130,43 @@ function watchPair() {
   }
 }
 
+/** A picture with black on all four sides (owner, 2027-01-02): the same all around stays, because the picture may grow again, another frame is cut off as a whole */
+function watchFrame() {
+  let cut = null
+  let edges = []
+  // Of every picture, so that a dark part of it is not cut
+  let least = [1, 1, 1, 1]
+  let needed = NEEDED
+  let pictures = 0
+
+  /** @param {Dark[]} found all four @returns {number[] | null} what to cut now */
+  return (found) => {
+    if (cut && found.some(({ size }, i) => size < cut[i] - SAME)) {
+      cut = null
+      needed = NEEDED_AGAIN
+      edges = []
+      least = [1, 1, 1, 1]
+    }
+    if (++pictures > PICTURES) { return cut }
+    least = found.map(({ size }, i) => Math.min(size, least[i]))
+    if (!found.every(({ isLong }) => isLong)) { return cut }
+
+    edges.push(found.map(({ size }) => size))
+    const isSteady = found.map((_, i) => middle(edges.map(one => one[i]))).every((size, i) => edges.filter(one => Math.abs(one[i] - size) < SAME).length >= needed)
+    const [height, width] = [(least[0] + least[1]) / 2, (least[2] + least[3]) / 2]
+    const isSame = Math.abs(height - width) < SAME_AROUND || Math.abs(height * found[0].lines - width * found[2].lines) <= SAME_POINTS
+    if (isSteady && !isSame && Math.min(...least) > LEAST && Math.max(...least) < MOST) { cut = least }
+    return cut
+  }
+}
+
 /** @returns {(rows: [Dark, Dark], columns: [Dark, Dark]) => Bars} the same object as long as nothing changes */
 export function createBarWatch() {
-  const [watchRows, watchColumns] = [watchPair(), watchPair()]
+  const [watchRows, watchColumns, watchAll] = [watchPair(), watchPair(), watchFrame()]
   let bars = NO_BARS
   return (rows, columns) => {
-    const [[top, bottom], [left, right]] = [watchRows(rows, columns), watchColumns(columns, rows)]
+    const pairs = [...watchRows(rows, columns), ...watchColumns(columns, rows)]
+    const [top, bottom, left, right] = watchAll([...rows, ...columns]) ?? pairs
     const now = { top, bottom, left, right }
     if (Object.keys(now).some(side => now[side] !== bars[side])) { bars = now }
     return bars

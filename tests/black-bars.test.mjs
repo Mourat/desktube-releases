@@ -11,7 +11,7 @@ function find (brightness, isSideways) {
   const lines = isSideways ? WIDTH : HEIGHT
   return findBars({ data, width: WIDTH, height: HEIGHT }, isSideways).flatMap(({ size, light }) => [Math.floor(size * lines), light > 0.05])
 }
-const side = (size, light) => ({ size, clean: size, light })
+const side = (size, light, lines = 480) => ({ size, clean: size, light, isLong: size > 0.02 && light > 0.5, lines })
 const bar = (size, hasEdge = true) => [side(size, hasEdge ? 1 : 0), side(size, hasEdge ? 1 : 0)]
 const none = bar(0)
 const dark = bar(0.5, false)
@@ -79,9 +79,22 @@ test('a title with black on all four sides is not a picture with bars', () => {
   assert.deepEqual(last(watch, ...times(4, bar(0.13))), CUT)
   // The same edge in a dark video, which has bars on two sides only
   assert.deepEqual(last(createBarWatch(), ...times(4, [side(0.13, 0.14), side(0.13, 0.14)])), CUT)
-  // A whole picture on black
-  for (let i = 0; i < 4; i++) { watch(bar(0.13), bar(0.1)) }
-  assert.deepEqual(watch(bar(0.13), bar(0.1)), { top: 0.13, bottom: 0.13, left: 0.1, right: 0.1 })
+})
+
+test('a picture with the same black on all four sides stays whole, another frame is cut off as a whole', () => {
+  const frame = (height, width, isDark) => [[side(height, 1), side(height, isDark ? 0 : 1)], [side(width, 1, 640), side(width, 1, 640)]]
+  const cuts = (...pictures) => { const watch = createBarWatch(); return pictures.map(one => watch(...one)).at(-1) }
+  // The whole picture has shrunk, or the black is equally wide in points
+  assert.deepEqual(cuts(...times(30, frame(0.08, 0.083))), NO_BARS)
+  assert.deepEqual(cuts(...times(30, frame(0.08, 0.06))), NO_BARS)
+  assert.deepEqual(cuts(...times(4, frame(0.07, 0.17))), { top: 0.07, bottom: 0.07, left: 0.17, right: 0.17 })
+  // One dark side: nothing goes alone
+  assert.deepEqual(cuts(...times(30, frame(0.07, 0.17, true))), NO_BARS)
+  // The narrowest black that was seen counts, and a picture that grows is shown at once
+  assert.deepEqual(cuts(frame(0.07, 0.16, true), ...times(4, frame(0.07, 0.17))), { top: 0.07, bottom: 0.07, left: 0.16, right: 0.16 })
+  assert.deepEqual(cuts(...times(4, frame(0.07, 0.17)), [none, none]), NO_BARS)
+  // Bars above and below, and a dark scene between them
+  assert.deepEqual(cuts(...times(4, [bar(0.13), bar(0.1, false)])), CUT)
 })
 
 test('dark scenes are not bars', () => {
