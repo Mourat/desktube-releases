@@ -308,11 +308,16 @@ body[dir='rtl'] .ft-input-component.search.showClearTextButton:focus-within .inp
 .ft-input-component.search .clearInputTextButton {
   block-size: 40px;
   font-size: 24px;
-  inline-size: 40px;
+  inline-size: 32px;
   inset-block-start: 0;
-  inset-inline: auto 68px;
+  inset-inline: auto 64px;
   margin: 0;
   padding: 0;
+}
+
+.ft-input-component.search .clearInputTextButton:is(:hover, :active) {
+  background-color: transparent;
+  color: var(--primary-text-color);
 }
 
 .search .list {

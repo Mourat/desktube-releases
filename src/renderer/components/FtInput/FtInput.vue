@@ -39,7 +39,7 @@
     >
       <FontAwesomeIcon
         class="buttonIcon"
-        :icon="['fas', 'times-circle']"
+        :icon="['fas', 'xmark']"
       />
     </button>
     <span class="inputWrapper">
