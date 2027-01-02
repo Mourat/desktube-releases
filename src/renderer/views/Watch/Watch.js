@@ -39,6 +39,7 @@ import {
   parseLocalTextRuns,
   parseLocalWatchNextVideo
 } from '../../helpers/api/local'
+import { noteLikeStatus } from '../../helpers/api/like-status'
 import { subscribersOf } from '../../helpers/api/owner'
 import { takeAskedVideo } from '../../helpers/api/asked-videos'
 import { getKnownVideo } from '../../helpers/known-videos'
@@ -643,14 +644,17 @@ export default defineComponent({
 
         this.isFamilyFriendly = result.basic_info.is_family_safe
 
-        this.recommendedVideos = result.watch_next_feed
+        // For a short this answer does not tell it
+        if (!this.isShort) { noteLikeStatus(this.videoId, videoInfo.likeStatus) }
+
+        this.recommendedVideos = (videoInfo.recommendedVideos ?? result.watch_next_feed
           ?.filter((item) => {
             return item.type === 'CompactVideo' || item.type === 'CompactMovie' ||
               (item.type === 'LockupView' && (item.content_type === 'VIDEO' || item.content_type === 'STATION' || item.content_type === 'MOVIE'))
           })
-          .map(parseLocalWatchNextVideo).filter(_ => _)
+          .map(parseLocalWatchNextVideo).filter(_ => _))
           // place watched recommended videos last
-          .sort(this.sortWatchedVideosLast) ?? []
+          ?.sort(this.sortWatchedVideosLast) ?? []
 
         if (this.showFamilyFriendlyOnly && !this.isFamilyFriendly) {
           this.isLoading = false

@@ -49,7 +49,7 @@ const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }
     ? { status: 204 }
     : answer(url, asked, request.headers.range)
 
-  console.log(status, request.method, url.host + url.pathname)
+  console.log(status, request.method, url.host + url.pathname, request.headers.authorization ? 'account' : '')
   if (process.env.OFFLINE_SLOW && url.href.includes(process.env.OFFLINE_SLOW)) { await setTimeout(15_000) }
   response.writeHead(status, {
     'Access-Control-Allow-Origin': request.headers.origin ?? '*',

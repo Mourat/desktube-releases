@@ -1,4 +1,5 @@
 import { getTvPage, setSubscribed, TV_PAGES } from '../../helpers/api/account'
+import { noteAccountRead, noteChannelAvatar } from '../../helpers/channel-avatars'
 import { forgetLikeStatuses } from '../../helpers/api/like-status'
 import { forgetOwnComments } from '../../helpers/api/own-comments'
 
@@ -36,14 +37,18 @@ const actions = {
   async loadAccountChannels({ commit, state }) {
     if (!state.account.signedIn) {
       commit('setAccountChannels', [])
+      noteAccountRead()
       return
     }
 
     try {
-      commit('setAccountChannels', (await getTvPage(TV_PAGES.SUBSCRIPTIONS)).channels)
+      const { channels } = await getTvPage(TV_PAGES.SUBSCRIPTIONS)
+      channels.forEach(({ id, thumbnail }) => noteChannelAvatar(id, thumbnail))
+      commit('setAccountChannels', channels)
     } catch (error) {
       console.error('The subscriptions of the account could not be read', error)
     }
+    noteAccountRead()
   },
 
   /** Only the first time, the list seldom changes */

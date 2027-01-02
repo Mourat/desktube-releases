@@ -115,12 +115,17 @@ export function answer(url, body, range) {
     if (pathname === '/' || pathname === '/watch') { return { headers: { 'Content-Type': 'text/html' }, body: watchPage(searchParams.get('v')) } }
     if (pathname === '/vm.js') { return { body: KEY_MAKER } }
     if (pathname.endsWith('/base.js')) { return { body: PLAYER } }
+    // Tells which player YouTube uses now
+    if (pathname === '/iframe_api') { return { body: "var scriptUrl = 'https:\\/\\/www.youtube.com\\/s\\/player\\/0ff11ne0\\/www-widgetapi.vflset\\/www-widgetapi.js'" } }
     if (pathname.endsWith('/GenerateIT')) { return json(['b2ZmbGluZQ']) }
     if (pathname.endsWith('/player')) { return json(playerAnswer(JSON.parse(body))) }
-    if (pathname.endsWith('/search')) { return json(searchAnswer(JSON.parse(body).continuation)) }
+    if (pathname.endsWith('/search')) {
+      const { context, continuation } = JSON.parse(body)
+      return json(context.client.clientName === 'WEB' ? searchAnswer(continuation) : tvSearch(continuation))
+    }
     if (pathname.endsWith('/next')) {
       const { context, continuation, videoId } = JSON.parse(body)
-      if (context.client.clientName !== 'WEB') { return json(continuation ? tvComments(continuation) : tvPage({})) }
+      if (context.client.clientName !== 'WEB') { return json(continuation ? tvComments(continuation) : tvWatch(videoId)) }
       return json(continuation ? comments(continuation) : nextAnswer(videoId))
     }
     if (pathname.includes('/comment/')) { return json(writtenComment(pathname, JSON.parse(body))) }
@@ -438,6 +443,45 @@ function searchAnswer(continuation = '1') {
   return page === 1
     ? { estimatedResults: '1000', contents: { twoColumnSearchResultsRenderer: { primaryContents: { sectionListRenderer: { contents } } } } }
     : { header: { searchHeaderRenderer: {} }, onResponseReceivedCommands: [{ appendContinuationItemsAction: { continuationItems: contents, targetId: 'search-feed' } }] }
+}
+
+/** The form of a real answer. The second row does not belong to the results */
+function tvSearch(continuation = 'found1') {
+  const page = Number(continuation.slice(5))
+  const channel = { tileRenderer: {
+    contentType: 'TILE_CONTENT_TYPE_CHANNEL',
+    header: { tileHeaderRenderer: { thumbnail: { thumbnails: [{ url: '//yt3.ggpht.com/found' }] } } },
+    metadata: { tileMetadataRenderer: { title: text('Found channel'), lines: ['@found', '19.9K subscribers'].map(words => ({ lineRenderer: { items: [{ lineItemRenderer: { text: text(words) } }] } })) } },
+    onSelectCommand: { browseEndpoint: { browseId: channelId(1) } }
+  } }
+  const row = { items: [...page === 1 ? [channel] : [], ...numbers(page).map(number => tile(200 + number, false))], continuations: [{ nextContinuationData: { continuation: `found${page + 1}` } }] }
+  const shelf = list => ({ shelfRenderer: { content: { horizontalListRenderer: list } } })
+  return page === 1
+    ? { contents: { sectionListRenderer: { contents: [shelf(row), shelf({ items: [tile(900, false)], continuations: [{ nextContinuationData: { continuation: 'other' } }] })] } } }
+    : { continuationContents: { horizontalListContinuation: row } }
+}
+
+/** What stands beside a video, as the TV app gets it */
+function tvWatch(id) {
+  const number = Number(id.slice(7))
+  const likeButton = { likeButtonRenderer: { likeStatus: number % 10 === 5 ? 'LIKE' : 'INDIFFERENT', likeCount: number * 7 } }
+  const panel = (panelIdentifier, header) => ({ engagementPanelSectionListRenderer: { panelIdentifier, header: { engagementPanelTitleHeaderRenderer: header }, content: {} } })
+  return {
+    contents: { singleColumnWatchNextResults: {
+      results: { results: { contents: [{ itemSectionRenderer: { contents: [{ videoMetadataRenderer: {
+        videoId: id,
+        title: { runs: [{ text: `${number}. ${pick(TITLES, number)}` }] },
+        description: { runs: [{ text: 'A description <b>of the TV</b>\nhttps://example.com/page\n0:20 Middle' }] },
+        dateText: text(`${number}d ago`),
+        publishedTimeText: text('Published on Jan 1, 2026'),
+        viewCount: { videoViewCountRenderer: { viewCount: text(views(number)), originalViewCount: String(number * 1234) } },
+        owner: { videoOwnerRenderer: owner(id) },
+        likeButton
+      } }] } }] } },
+      pivot: { sectionListRenderer: { contents: [{ shelfRenderer: { content: { horizontalListRenderer: { items: [tile(number, false), tile(7, true), ...numbers(2).map(other => tile(other, false))] } } } }] } }
+    } },
+    engagementPanels: [panel('video-description-ep-identifier', {}), panel('comment-item-section', { title: text('Comments'), contextualInfo: { runs: [{ text: '506' }] } })]
+  }
 }
 
 const more = (token, kind) => ({ continuationItemRenderer: {

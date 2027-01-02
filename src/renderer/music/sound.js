@@ -51,7 +51,7 @@ async function loadSound(id) {
   const saved = await readSaved(id)
   if (saved) { return { ...saved, type: 'audio/mp4' } }
 
-  const { info, poToken, clientInfo, isFromAccount } = await getLocalVideoInfo(id)
+  const { info, poToken, clientInfo, isFromAccount } = await getLocalVideoInfo(id, undefined, false)
   const { status, reason } = info.playability_status
   if (status === 'OK' && hasAddresses(info)) {
     const list = await info.toDash({ format_filter: format => format.has_video })
