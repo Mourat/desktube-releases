@@ -114,7 +114,6 @@ import FtToggleSwitch from '../FtToggleSwitch/FtToggleSwitch.vue'
 import store from '../../store/index'
 
 import allLocales from '../../../../static/locales/activeLocales.json'
-import { CONTENT_LANGUAGES } from '../../helpers/api/to-english'
 import { translateWindowTitle } from '../../helpers/strings'
 
 const IS_MAC = process.platform === 'darwin'
@@ -272,14 +271,11 @@ const localeNames = computed(() => [
   ...process.env.LOCALE_NAMES
 ])
 
-const CONTENT_LANGUAGE_VALUES = ['system', 'app', ...CONTENT_LANGUAGES]
+const CONTENT_LANGUAGE_VALUES = ['system', 'account', 'app']
 const contentLanguageNames = computed(() => [
   t('App.As in the system'),
-  t('App.As in the app'),
-  ...CONTENT_LANGUAGES.map(language => {
-    const name = new Intl.DisplayNames([language], { type: 'language' }).of(language)
-    return name[0].toUpperCase() + name.slice(1)
-  })
+  t('App.As in the account'),
+  t('App.As in the app')
 ])
 
 /** @type {import('vue').ComputedRef<string>} */

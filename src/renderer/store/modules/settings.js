@@ -327,7 +327,7 @@ const state = {
 
   // The settings below have side effects
   currentLocale: 'system',
-  // 'system', 'app' or one of CONTENT_LANGUAGES
+  // Where it comes from: 'system', 'account' or 'app'
   contentLanguage: 'system',
   clipAutoplay: false,
   defaultVolume: 1,
