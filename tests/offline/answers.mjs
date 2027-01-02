@@ -115,6 +115,7 @@ export function answer(url, body, range) {
     if (pathname === '/' || pathname === '/watch') { return { headers: { 'Content-Type': 'text/html' }, body: watchPage(searchParams.get('v')) } }
     if (pathname === '/vm.js') { return { body: KEY_MAKER } }
     if (pathname.endsWith('/base.js')) { return { body: PLAYER } }
+    if (pathname === '/api/timedtext') { return { body: 'WEBVTT\n\n00:00.000 --> 00:59.000\nA line of the subtitles' } }
     // Tells which player YouTube uses now
     if (pathname === '/iframe_api') { return { body: "var scriptUrl = 'https:\\/\\/www.youtube.com\\/s\\/player\\/0ff11ne0\\/www-widgetapi.vflset\\/www-widgetapi.js'" } }
     if (pathname.endsWith('/GenerateIT')) { return json(['b2ZmbGluZQ']) }
@@ -215,7 +216,7 @@ function tvPage({ browseId = '', continuation = `${browseId}:1` }) {
 }
 
 function tile(number, isShort) {
-  const line = (...texts) => ({ lineRenderer: { items: texts.map(text => ({ lineItemRenderer: { text: { simpleText: text } } })) } })
+  const line = (...texts) => ({ lineRenderer: { items: texts.map(text => ({ lineItemRenderer: { text: { simpleText: text, ...text === '35K views' && { accessibility: { accessibilityData: { label: '35 thousand views' } } } } } })) } })
 
   return {
     tileRenderer: {
@@ -346,6 +347,10 @@ function playerAnswer({ videoId: id, params, context }) {
       title: text(`${number}. ${pick(TITLES, number)}`), isFamilySafe: true, isUnlisted: false, category: 'Education', viewCount: String(number * 1234),
       publishDate: published(number), uploadDate: published(number), thumbnail: { thumbnails: [] }
     } },
+    // Subtitles in a foreign language, without the list of languages they can be translated into, as the account gets it for some videos
+    ...number % 10 === 6 && { captions: { playerCaptionsTracklistRenderer: { captionTracks: [{
+      baseUrl: `https://www.youtube.com/api/timedtext?v=${id}&lang=tr`, name: text('Turkish'), vssId: '.tr', languageCode: 'tr', isTranslatable: true
+    }] } } },
     ...process.env.OFFLINE_SPEED && { playerConfig: { mediaCommonConfig: { mediaUstreamerRequestConfig: { videoPlaybackUstreamerConfig: 'AAAA' } } } },
     streamingData: {
       expiresInSeconds: '21600',

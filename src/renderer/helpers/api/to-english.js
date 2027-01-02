@@ -32,6 +32,7 @@ const LANGUAGES = {
     premiere: /^(?:премьера|запланирован)/i,
     exact: {
       'нет просмотров': 'No views',
+      'зрителей:': 'watching:',
       'только что': '1 second ago',
       новое: 'New',
       'в эфире': 'LIVE',
