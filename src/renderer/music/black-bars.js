@@ -28,8 +28,8 @@ const SAME = 0.006
 const NEEDED = 4
 /** The same after something was in the bars, for example words */
 const NEEDED_AGAIN = 20
-/** Bars are looked for in the first 30 s only: a cut in the middle of a video disturbs more than the bars */
-const PICTURES = 60
+/** Bars are looked for in the first 15 s only: a cut in the middle of a video disturbs more than the bars */
+const PICTURES = 30
 
 /**
  * @param {{ data: Uint8ClampedArray, width: number, height: number }} picture RGBA, in this direction with all of its lines
