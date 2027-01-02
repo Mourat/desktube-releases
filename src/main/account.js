@@ -35,6 +35,7 @@ const ALLOWED_ENDPOINTS = [
   'subscription/subscribe', 'subscription/unsubscribe',
   'playlist/get_add_to_playlist', 'playlist/create', 'browse/edit_playlist',
   'comment/create_comment', 'comment/create_comment_reply', 'comment/perform_comment_action',
+  'comment/update_comment', 'comment/update_comment_reply',
   'reel/reel_watch_sequence', 'reel/reel_item_watch', 'feedback',
   'next', 'player'
 ]

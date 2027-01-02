@@ -982,9 +982,23 @@ function extractTotalAdTimeMilliseconds(json) {
 /**
  * @param {string} id
  */
-export async function getLocalComments(id) {
+/**
+ * @param {string} id
+ * @param {string[]} [ownIds] comments to read as they are now. YouTube puts the one that is asked for before the
+ * others, so the first of them needs no request of its own
+ */
+export async function getLocalComments(id, ownIds = []) {
   const innertube = await createInnertube({ generateSessionLocally: false })
-  return innertube.getComments(id)
+  const pages = await Promise.all(ownIds.map(ownId => innertube.getComments(id, 'TOP_COMMENTS', ownId).catch(() => null)))
+
+  return {
+    comments: pages[0] ?? await innertube.getComments(id),
+    own: ownIds.map((ownId, index) => {
+      const thread = pages[index]?.contents.find(({ comment }) => comment?.comment_id === ownId)
+      // No answer does not tell that nobody sees the comment
+      return { comment: thread && parseLocalComment(thread.comment, thread), isHidden: !!pages[index] && !thread }
+    })
+  }
 }
 
 // I know `type & type` is typescript syntax and not valid jsdoc but I couldn't get @extends or @augments to work

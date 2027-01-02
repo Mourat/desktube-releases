@@ -1,8 +1,9 @@
 import i18n from '../../i18n/index'
 import { calculatePublishedDate, escapeHTML } from '../utils'
 import { isMusicTitle } from '../../music/mark'
-import { checkDeleted, commentRequest, deleteRequest, parseCreated, replyRequest } from './comment-writing'
+import { checkDone, commentRequest, deleteRequest, editRequest, parseCreated, replyRequest } from './comment-writing'
 import { changeLikeStatus, readLikeStatus } from './like-status'
+import { changeOwnComment, dropOwnComment, keepOwnComment } from './own-comments'
 import { findAll, parseAddToPlaylist, parseFeedbackTokens, parseLikeStatus, parseNotInterested, parsePlaylistInfo, parseTvPage } from './tv-parser'
 
 /** The pages of YouTube's TV app. Those above the line need an account. */
@@ -190,7 +191,9 @@ export async function createComment(videoId, text, replyTo) {
     ? await window.ftElectron.accountRequest('comment/create_comment_reply', replyRequest(videoId, replyTo.split('.')[0], text))
     : await window.ftElectron.accountRequest('comment/create_comment', commentRequest(videoId, text)))
 
-  return created && {
+  if (!created) { return null }
+
+  const comment = {
     ...created,
     dataType: 'local',
     isOwn: true,
@@ -199,12 +202,32 @@ export async function createComment(videoId, text, replyTo) {
     likes: 0,
     numReplies: 0
   }
+  keepOwnComment(videoId, comment, Date.now())
+  return comment
+}
+
+/**
+ * @param {import('../../components/FtComment/FtComment.vue').Comment} comment
+ * @param {string} text
+ * @returns {Promise<string>} the new text as HTML
+ */
+export async function editComment(comment, text) {
+  checkDone(await window.ftElectron.accountRequest(...editRequest(comment, text)))
+  const html = escapeHTML(text)
+  changeOwnComment(comment.id, html)
+  return html
 }
 
 /**
  * @param {string} videoId
- * @param {string} commentId
+ * @param {import('../../components/FtComment/FtComment.vue').Comment} comment
  */
-export async function deleteComment(videoId, commentId) {
-  checkDeleted(await window.ftElectron.accountRequest('comment/perform_comment_action', deleteRequest(videoId, commentId)))
+export async function deleteComment(videoId, { id, isHidden }) {
+  try {
+    checkDone(await window.ftElectron.accountRequest('comment/perform_comment_action', deleteRequest(videoId, id)))
+  } catch (error) {
+    // One that nobody sees may be gone already
+    if (!isHidden || error.cause !== 'youtube') { throw error }
+  }
+  dropOwnComment(id)
 }

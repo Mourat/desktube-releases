@@ -446,23 +446,25 @@ const more = (token, kind) => ({ continuationItemRenderer: {
 
 function comments(continuation) {
   const isReply = continuation.startsWith('reply')
-  // The first question of the app is a token of its own
+  // The first question of the app is a token of its own. It can name a comment, which then stands first
   const page = Number(continuation) || 1
-  const shown = numbers(page).slice(0, isReply ? 3 : 20)
-  const key = number => `${isReply ? continuation : page}-${number}`
+  const asked = Buffer.from(decodeURIComponent(continuation), 'base64').toString('latin1').match(/written\d+/)?.[0]
+  const isShown = WRITTEN.has(asked) && !WRITTEN.get(asked).includes('hidden')
+  const shown = [...isShown ? [asked] : [], ...numbers(page).slice(0, isReply ? 3 : 20)]
+  const key = number => number === asked ? asked : `${isReply ? continuation : page}-${number}`
 
   const threads = shown.map(number => ({ commentThreadRenderer: {
     commentViewModel: { commentViewModel: { commentId: key(number), commentKey: key(number), toolbarStateKey: `state${key(number)}`, ...number === 1 && !isReply && { pinnedText: 'Pinned' } } },
-    ...!isReply && number % 2 && { replies: { commentRepliesRenderer: {
+    ...!isReply && (number === asked || number % 2) && { replies: { commentRepliesRenderer: {
       subThreads: [more(`reply${number}`, 'WATCH_NEXT')], viewReplies: { buttonRenderer: { text: { runs: [{ text: '3 replies' }] } } }
     } } }
   } }))
   const mutations = shown.flatMap(number => [
     { payload: { commentEntityPayload: {
       key: key(number),
-      properties: { commentId: key(number), content: { content: pick(TEXTS, number).replaceAll('<br>', '\n') }, publishedTime: `${number} days ago`, replyLevel: isReply ? 1 : 0 },
-      author: { channelId: `UCuser${number}`, displayName: `@user-${number}`, avatarThumbnailUrl: `https://yt3.ggpht.com/user${number}`, isCreator: number === 3 },
-      toolbar: { likeCountNotliked: String(number * 7), replyCount: number % 2 ? '3' : '' }
+      properties: { commentId: key(number), content: { content: WRITTEN.get(number) ?? pick(TEXTS, number).replaceAll('<br>', '\n') }, publishedTime: `${Number(number) || 1} days ago`, replyLevel: isReply ? 1 : 0 },
+      author: { channelId: `UCuser${number}`, displayName: number === asked ? '@owner' : `@user-${number}`, avatarThumbnailUrl: `https://yt3.ggpht.com/user${number}`, isCreator: number === 3 },
+      toolbar: { likeCountNotliked: String(number * 7 || 5), replyCount: number === asked || number % 2 ? '3' : '' }
     } } },
     { payload: { engagementToolbarStateEntityPayload: { key: `state${key(number)}`, heartState: number === 2 ? 'TOOLBAR_HEART_STATE_HEARTED' : 'TOOLBAR_HEART_STATE_UNHEARTED' } } }
   ])
@@ -503,20 +505,31 @@ export function source(name) {
 }
 
 let written = 0
+/** The texts of the comments that were sent */
+const WRITTEN = new Map()
 
-/** A text with "refuse" is not taken */
-function writtenComment(path, { commentText = '' }) {
-  const actionResult = commentText.includes('refuse')
+/** A text with "refuse" is not taken, one with "hidden" is taken and then shown to nobody */
+function writtenComment(path, { commentText = '', replyText = commentText, updateCommentParams, updateReplyParams }) {
+  const actionResult = replyText.includes('refuse')
     ? { status: 'STATUS_FAILED', feedbackText: { runs: [{ text: 'Comment failed to post' }] } }
     : { status: 'STATUS_SUCCEEDED' }
   if (path.endsWith('/perform_comment_action')) { return { actions: [{ removeCommentAction: { actionResult } }] } }
 
+  if (path.includes('/update_comment')) {
+    const id = Buffer.from(decodeURIComponent(updateCommentParams ?? updateReplyParams), 'base64').toString('latin1').slice(2)
+    if (!WRITTEN.has(id)) { throw new Error(`No comment ${id}`) }
+    if (actionResult.status === 'STATUS_SUCCEEDED') { WRITTEN.set(id, replyText) }
+    return { actions: [{ updateCommentAction: { actionResult } }] }
+  }
+
   const isReply = path.endsWith('/create_comment_reply')
+  const commentId = `written${++written}${isReply ? '.reply' : ''}`
+  WRITTEN.set(commentId, commentText)
   return {
     actionResult,
     actions: [{
       commentRenderer: {
-        commentId: `written${++written}${isReply ? '.reply' : ''}`,
+        commentId,
         authorText: { simpleText: '@owner' },
         authorThumbnail: { thumbnails: [{ url: 'https://yt3.ggpht.com/owner' }] }
       }
