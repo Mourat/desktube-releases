@@ -294,6 +294,7 @@ import store from '../store/index'
 import { isAppShown } from '../helpers/app-shown'
 import { formatDurationAsTimestamp, showToast } from '../helpers/utils'
 import { openMenu, pageAddress, songToAdd } from './addresses'
+import { NO_BARS } from './black-bars'
 import { clip, cut, hasClip, wantClip } from './clip'
 import { coverAddress } from './offline'
 import {
@@ -390,10 +391,10 @@ const tools = computed(() => [
   // For the first time (owner, 2027-01-02), to see whether the player finds the bars rightly
   clip.isShown && {
     key: 'bars',
-    label: !clip.bars.x && !clip.bars.y ? t('App.No black bars') : clip.hasBars ? t('App.Hide black bars') : t('App.Show black bars'),
+    label: clip.bars === NO_BARS ? t('App.No black bars') : clip.hasBars ? t('App.Hide black bars') : t('App.Show black bars'),
     icon: 'crop-simple',
     isOn: clip.hasBars,
-    isDisabled: !clip.bars.x && !clip.bars.y,
+    isDisabled: clip.bars === NO_BARS,
     act: () => { clip.hasBars = !clip.hasBars }
   },
   { key: 'whole', label: t('App.Whole screen'), icon: 'expand', isOn: isWhole.value, act: toggleWhole }

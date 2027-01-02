@@ -855,13 +855,25 @@
   position: relative;
 }
 
-@property --bar-x {
+@property --bar-top {
   inherits: false;
   initial-value: 0;
   syntax: '<number>';
 }
 
-@property --bar-y {
+@property --bar-bottom {
+  inherits: false;
+  initial-value: 0;
+  syntax: '<number>';
+}
+
+@property --bar-left {
+  inherits: false;
+  initial-value: 0;
+  syntax: '<number>';
+}
+
+@property --bar-right {
   inherits: false;
   initial-value: 0;
   syntax: '<number>';
@@ -904,17 +916,20 @@
 
 /* As large as the picture without its black bars, because what is cut would be seen in an empty place beside it */
 .songVideo {
-  --shown: calc(var(--ratio) * (1 - 2 * var(--bar-x)) / (1 - 2 * var(--bar-y)));
+  --shown: calc(var(--ratio) * (1 - var(--bar-left) - var(--bar-right)) / (1 - var(--bar-top) - var(--bar-bottom)));
 
   aspect-ratio: var(--shown);
+
+  /* The edge seldom lies between two dots of the screen, and the dot in the middle would show some black */
+  clip-path: inset(min(1px, 999px * var(--bar-top)) min(1px, 999px * var(--bar-right)) min(1px, 999px * var(--bar-bottom)) min(1px, 999px * var(--bar-left)));
   inline-size: min(100cqi, 100cqb * var(--shown));
   inset: 0;
   margin: auto;
   object-fit: contain;
-  object-view-box: inset(calc(100% * var(--bar-y)) calc(100% * var(--bar-x)));
+  object-view-box: inset(calc(100% * var(--bar-top)) calc(100% * var(--bar-right)) calc(100% * var(--bar-bottom)) calc(100% * var(--bar-left)));
   opacity: 0;
   position: absolute;
-  transition: opacity 0.8s, --bar-x 0.4s, --bar-y 0.4s;
+  transition: opacity 0.8s, --bar-top 0.4s, --bar-bottom 0.4s, --bar-left 0.4s, --bar-right 0.4s;
 }
 
 .songVideo.isShown {

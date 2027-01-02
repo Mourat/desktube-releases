@@ -12,6 +12,7 @@
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 
 import { isAppShown } from '../../helpers/app-shown'
+import { NO_BARS } from '../../music/black-bars'
 import { stretchEdges } from './edges'
 
 /** In milliseconds */
@@ -30,7 +31,7 @@ const { getVideo, bars } = defineProps({
   /** Parts of the picture that are not shown, see music/black-bars.js @type {import('vue').PropType<import('../../music/black-bars').Bars>} */
   bars: {
     type: Object,
-    default: () => ({ x: 0, y: 0 })
+    default: () => NO_BARS
   }
 })
 
@@ -48,7 +49,7 @@ function makeCanvas(filter = 'none') {
 
 /** @param {HTMLVideoElement} video @returns {DOMRect} the part that is shown, in pixels of the video */
 function partOf({ videoWidth: width, videoHeight: height }) {
-  return new DOMRect(width * bars.x, height * bars.y, width * (1 - 2 * bars.x), height * (1 - 2 * bars.y))
+  return new DOMRect(width * bars.left, height * bars.top, width * (1 - bars.left - bars.right), height * (1 - bars.top - bars.bottom))
 }
 
 /** @param {HTMLVideoElement} video @param {DOMRect} part @returns {DOMRect} its place, without the black bars of the player */

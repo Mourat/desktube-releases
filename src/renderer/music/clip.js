@@ -8,6 +8,7 @@ import { computed, shallowReactive, watch } from 'vue'
 import { isAppShown } from '../helpers/app-shown'
 import { hasSabr } from '../helpers/player/sabr-start'
 import store from '../store/index'
+import { NO_BARS } from './black-bars'
 import { hasRateOfMovement, isMoving } from './clip-rules'
 import { loadPixels } from './cover'
 import { music, song } from './player'
@@ -29,12 +30,12 @@ export const clip = shallowReactive({
   /** All that the video has, the largest first @type {number[]} */
   qualities: [],
   /** Black bars in the picture of the video itself, which are not shown @type {import('./black-bars').Bars} */
-  bars: { x: 0, y: 0 },
+  bars: NO_BARS,
   /** The user wants to see the bars, to compare */
   hasBars: false
 })
 /** What is cut from the picture now */
-export const cut = computed(() => clip.hasBars ? { x: 0, y: 0 } : clip.bars)
+export const cut = computed(() => clip.hasBars ? NO_BARS : clip.bars)
 export const hasClip = computed(() => !!song.value && clip.id === song.value.videoId)
 
 export const wantedLines = () => clip.wantedLines || Number.parseInt(store.getters.getDefaultQuality) || 720

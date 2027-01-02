@@ -3,7 +3,7 @@
     ref="video"
     class="songVideo"
     :class="{ isShown: clip.isShown }"
-    :style="{ '--bar-x': cut.x, '--bar-y': cut.y, '--ratio': ratio }"
+    :style="{ '--bar-top': cut.top, '--bar-bottom': cut.bottom, '--bar-left': cut.left, '--bar-right': cut.right, '--ratio': ratio }"
     muted
     playsinline
     disablepictureinpicture
@@ -16,7 +16,7 @@ import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { showToast } from '../helpers/utils'
-import { createBarWatch, findBars } from './black-bars'
+import { createBarWatch, findBars, NO_BARS } from './black-bars'
 import { clip, cut, failClip, isClipGoing, wantedLines } from './clip'
 import { followSound } from './song-video'
 
@@ -32,20 +32,25 @@ const video = useTemplateRef('video')
 const closing = new AbortController()
 const ratio = ref(16 / 9)
 
-/** Two pictures in a second are enough, in half of the size */
+/** Two pictures in a second are enough */
 const LOOK_EVERY = 500
-const WIDTH = 960
-const HEIGHT = 540
+/** Across the bars each line of the video counts, along them so many points are enough */
+const POINTS = 480
 let looking
 
 function lookForBars() {
-  const small = new OffscreenCanvas(WIDTH, HEIGHT).getContext('2d', { willReadFrequently: true })
+  const small = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })
   const watchBars = createBarWatch()
+  /** @param {number} width @param {number} height */
+  const read = (width, height) => {
+    Object.assign(small.canvas, { width, height })
+    small.drawImage(video.value, 0, 0, width, height)
+    return small.getImageData(0, 0, width, height)
+  }
   looking = setInterval(() => {
-    if (!isClipGoing.value || video.value.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) { return }
-    small.drawImage(video.value, 0, 0, WIDTH, HEIGHT)
-    const bars = watchBars(findBars(small.getImageData(0, 0, WIDTH, HEIGHT).data, WIDTH, HEIGHT))
-    if (bars.x !== clip.bars.x || bars.y !== clip.bars.y) { clip.bars = bars }
+    const { readyState, videoWidth, videoHeight } = video.value
+    if (!isClipGoing.value || readyState < HTMLMediaElement.HAVE_CURRENT_DATA) { return }
+    clip.bars = watchBars(findBars(read(POINTS, videoHeight)), findBars(read(videoWidth, POINTS), true))
   }, LOOK_EVERY)
 }
 
@@ -78,6 +83,6 @@ onBeforeUnmount(() => {
   closing.abort()
   clearInterval(looking)
   clip.isShown = false
-  clip.bars = { x: 0, y: 0 }
+  clip.bars = NO_BARS
 })
 </script>
