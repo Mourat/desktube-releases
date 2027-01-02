@@ -54,7 +54,7 @@ test('bars are cut after four edges', () => {
 test('a dark video shows its edges seldom, and not on both sides at once', () => {
   const [above, below] = [[bar(0.13)[0], dark[1]], [bar(0.3, false)[0], bar(0.13)[1]]]
   const watch = createBarWatch()
-  assert.deepEqual(last(watch, ...times(200, dark), above, above, ...times(50, dark), above, above, below, below, dark, below), NO_BARS)
+  assert.deepEqual(last(watch, ...times(30, dark), above, above, ...times(20, dark), above, above, below, below, dark, below), NO_BARS)
   assert.deepEqual(last(watch, below), CUT)
 })
 
@@ -64,12 +64,18 @@ test('dark scenes are not bars', () => {
   assert.deepEqual(last(createBarWatch(), ...times(30, bar(0.4))), NO_BARS)
 })
 
-test('what appears in a bar is shown at once, and after the third time for good', () => {
+test('nothing is cut after the first 30 s', () => {
+  assert.deepEqual(last(createBarWatch(), ...times(56, dark), ...times(4, bar(0.13))), CUT)
+  assert.deepEqual(last(createBarWatch(), ...times(57, dark), ...times(50, bar(0.13))), NO_BARS)
+  const watch = createBarWatch()
+  assert.deepEqual(last(watch, ...times(300, bar(0.13))), CUT)
+  assert.deepEqual(last(watch, none, ...times(50, bar(0.13))), NO_BARS)
+})
+
+test('what appears in a bar is shown at once', () => {
   const watch = createBarWatch()
   assert.deepEqual(last(watch, ...times(4, bar(0.13))), CUT)
   assert.deepEqual(last(watch, none), NO_BARS)
   assert.deepEqual(last(watch, ...times(19, bar(0.13))), NO_BARS)
   assert.deepEqual(last(watch, bar(0.13)), CUT)
-  assert.deepEqual(last(watch, none, ...times(20, bar(0.13))), CUT)
-  assert.deepEqual(last(watch, none, ...times(50, bar(0.13))), NO_BARS)
 })

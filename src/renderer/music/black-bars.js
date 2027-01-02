@@ -24,12 +24,12 @@ const DIFFERENCE = 0.01
 const SOFT = 0.5
 /** Bars of two pictures that differ less are the same */
 const SAME = 0.006
-/** So many edges are needed on each side, however long that takes in a dark video. There are two pictures in a second */
+/** So many edges are needed on each side. There are two pictures in a second */
 const NEEDED = 4
 /** The same after something was in the bars, for example words */
 const NEEDED_AGAIN = 20
-/** A video that has shown something in its bars so often is left as it is */
-const CHANCES = 3
+/** Bars are looked for in the first 30 s only: a cut in the middle of a video disturbs more than the bars */
+const PICTURES = 60
 
 /**
  * @param {{ data: Uint8ClampedArray, width: number, height: number }} picture RGBA, in this direction with all of its lines
@@ -78,18 +78,17 @@ function watchPair() {
   /** @type {[number[], number[]]} */
   let edges = [[], []]
   let needed = NEEDED
-  let chances = CHANCES
+  let pictures = 0
 
   /** @param {[Dark, Dark]} found @returns {number[]} what to cut now */
   return (found) => {
     // Something is in the bar: shown at once
     if (found.some(({ size }, i) => size < cut[i] - SAME)) {
       cut = [0, 0]
-      chances--
       needed = NEEDED_AGAIN
       edges = [[], []]
     }
-    if (chances <= 0) { return cut }
+    if (++pictures > PICTURES) { return cut }
 
     edges = edges.map((sizes, i) => {
       // Where there was a picture, there is no bar
