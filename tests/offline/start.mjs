@@ -20,6 +20,7 @@ import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 
 import { answer } from './answers.mjs'
+import { inLanguageOfRequest } from './russian.mjs'
 
 const [appPath, ...appArguments] = process.argv.slice(2)
 if (!appPath) { throw new Error('Which app? Give the path of its executable') }
@@ -43,9 +44,10 @@ const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }
     response.writeHead(200, { 'Access-Control-Allow-Origin': request.headers.origin ?? '*', 'Content-Type': 'application/vnd.yt-ump' })
     return (await import('./sabr.mjs')).stream(url, Buffer.concat(chunks), response)
   }
+  const asked = Buffer.concat(chunks).toString()
   const { status = 200, headers, body } = request.method === 'OPTIONS'
     ? { status: 204 }
-    : answer(url, Buffer.concat(chunks).toString(), request.headers.range)
+    : answer(url, asked, request.headers.range)
 
   console.log(status, request.method, url.host + url.pathname)
   if (process.env.OFFLINE_SLOW && url.href.includes(process.env.OFFLINE_SLOW)) { await setTimeout(15_000) }
@@ -55,7 +57,7 @@ const server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }
     'Access-Control-Allow-Credentials': 'true',
     ...headers
   })
-  response.end(body)
+  response.end(typeof body === 'string' && url.host === 'www.youtube.com' ? inLanguageOfRequest(body, asked, request.headers['accept-language']) : body)
 })
 
 server.listen(0, '127.0.0.1', () => {

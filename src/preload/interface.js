@@ -151,7 +151,7 @@ export default {
    * @param {object} body
    * @returns {Promise<any>}
    */
-  accountRequest: (endpoint, body) => ipcRenderer.invoke(IpcChannels.ACCOUNT_REQUEST, endpoint, body),
+  accountRequest: (endpoint, body, language) => ipcRenderer.invoke(IpcChannels.ACCOUNT_REQUEST, endpoint, body, language),
 
   /**
    * @param {string} videoId

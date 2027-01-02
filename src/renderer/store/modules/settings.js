@@ -327,6 +327,8 @@ const state = {
 
   // The settings below have side effects
   currentLocale: 'system',
+  // 'system', 'app' or one of CONTENT_LANGUAGES
+  contentLanguage: 'system',
   clipAutoplay: false,
   defaultVolume: 1,
   uiScale: 100,
