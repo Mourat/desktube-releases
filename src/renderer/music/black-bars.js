@@ -3,7 +3,7 @@
  * Nothing but black may be cut (owner), so in doubt the bars stay.
  * This file has no imports, so that the tests can use it without a build.
  * @typedef {{ top: number, bottom: number, left: number, right: number }} Bars the share of the picture that each bar takes
- * @typedef {{ start: number, end: number, hasEdge: boolean }} Pair two bars on opposite sides
+ * @typedef {{ size: number, hasEdge: boolean }} Dark how far it is black from one side, and whether that ends with the straight edge of a picture
  */
 
 /** @type {Bars} */
@@ -15,24 +15,26 @@ const BLACK = 28
 const LEAST = 0.02
 /** More than this is a dark scene: 21:9 in 4:3 has 0.22 */
 const MOST = 0.3
-/** The edge of a bar is a straight line: this share of the picture beside it is not black. A title on black has no such edge */
-const EDGE = 0.4
-/** Two bars of a video differ by a few lines, and their edge is soft. More than this is a dark part of the picture */
+/** The edge of a bar is a straight line: so much of the picture beside it is light. A title on black has no such edge, a dark scene seldom */
+const EDGE = 0.2
+const LIGHT = 42
+/** Two bars of a video differ by a few lines. More than this is a dark part of the picture */
 const DIFFERENCE = 0.01
-/** A soft line is darker than this share of the picture beside it */
+/** The edge is soft: such a line is darker than this share of the picture beside it */
 const SOFT = 0.5
 /** Bars of two pictures that differ less are the same */
 const SAME = 0.006
-/** So many pictures decide at the start of a video, and later. There are two in a second */
-const FIRST = 4
-const LATER = 20
+/** So many edges are needed on each side, however long that takes in a dark video. There are two pictures in a second */
+const NEEDED = 4
+/** The same after something was in the bars, for example words */
+const NEEDED_AGAIN = 20
 /** A video that has shown something in its bars so often is left as it is */
-const CHANCES = 2
+const CHANCES = 3
 
 /**
  * @param {{ data: Uint8ClampedArray, width: number, height: number }} picture RGBA, in this direction with all of its lines
  * @param {boolean} [isSideways] the bars left and right
- * @returns {Pair | null} null: all is black
+ * @returns {[Dark, Dark]}
  */
 export function findBars({ data, width, height }, isSideways = false) {
   const [lines, length] = isSideways ? [width, height] : [height, width]
@@ -46,74 +48,68 @@ export function findBars({ data, width, height }, isSideways = false) {
     for (let at = 0; at < length; at++) { sum += value(level(line, at)) }
     return sum / length
   }
-  const light = line => average(line, one => one < BLACK ? 0 : 1)
-  const sides = [line => line, line => lines - 1 - line]
-
-  // Both together first: bars are nearly equal, dark parts of a scene are not
-  let size = 0
-  while (sides.every(side => light(side(size)) === 0)) {
-    size++
-    if (size >= lines / 2) { return null }
-  }
-  if (!size) { return { start: 0, end: 0, hasEdge: false } }
-
-  const most = size + Math.ceil(lines * DIFFERENCE) + 1
+  const most = Math.ceil(lines * DIFFERENCE)
   const beside = Math.ceil(lines / 270)
-  const [start, end] = sides.map((side) => {
-    let own = size
-    const isSoft = () => average(side(own), one => one) <= average(side(own + beside), one => one) * SOFT
-    while (own < most && (light(side(own)) === 0 || isSoft())) { own++ }
-    return own < most ? own : size
+
+  return [line => line, line => lines - 1 - line].map((side) => {
+    const isBlack = line => average(side(line), one => one < BLACK ? 0 : 1) === 0
+    const isSoft = line => average(side(line), one => one) <= average(side(line + beside), one => one) * SOFT
+    let black = 0
+    while (black < lines / 2 && isBlack(black)) { black++ }
+    let size = black
+    if (black) {
+      while (size < black + most && isSoft(size)) { size++ }
+      if (size === black + most) { size = black }
+    }
+    return {
+      // Half a line more, otherwise the enlarged picture takes some black from the line outside
+      size: size && (size + 0.5) / lines,
+      hasEdge: average(side(size + beside), one => one < LIGHT ? 0 : 1) > EDGE
+    }
   })
-  return {
-    // Half a line more, otherwise the enlarged picture takes some black from the line outside
-    start: (start + 0.5) / lines,
-    end: (end + 0.5) / lines,
-    hasEdge: Math.min(light(sides[0](start + 1)), light(sides[1](end + 1))) > EDGE
-  }
 }
 
 /** @param {number[]} numbers */
 const middle = numbers => numbers.toSorted((a, b) => a - b)[Math.floor((numbers.length - 1) / 2)]
-/** @param {Pair} pair */
-const smaller = ({ start, end }) => Math.min(start, end)
 
-/** Looks at one picture after another, because a dark scene looks like bars too. Bars are there in every picture with the same size */
+/** Collects the edges of two opposite bars. They are at the same place in every picture, the ones of a dark scene are not */
 function watchPair() {
-  let cut = { start: 0, end: 0 }
-  let seen = []
+  let cut = [0, 0]
+  /** @type {[number[], number[]]} */
+  let edges = [[], []]
+  let needed = NEEDED
   let chances = CHANCES
-  let needed = FIRST
 
-  /** @param {Pair | null} found @returns {{ start: number, end: number }} what to cut now */
+  /** @param {[Dark, Dark]} found @returns {number[]} what to cut now */
   return (found) => {
-    if (!found) { return cut }
     // Something is in the bar: shown at once
-    if (smaller(found) < smaller(cut) - SAME) {
-      cut = { start: 0, end: 0 }
+    if (found.some(({ size }, i) => size < cut[i] - SAME)) {
+      cut = [0, 0]
       chances--
-      seen = []
+      needed = NEEDED_AGAIN
+      edges = [[], []]
     }
-    seen.push(found)
-    if (seen.length < needed || chances <= 0) { return cut }
+    if (chances <= 0) { return cut }
 
-    seen = seen.slice(-needed)
-    const least = Math.min(...seen.map(smaller))
-    const same = seen.filter(pair => pair.hasEdge && smaller(pair) - least < SAME)
-    if (least > LEAST && least < MOST && same.length >= needed / 2) {
-      cut = { start: middle(same.map(pair => pair.start)), end: middle(same.map(pair => pair.end)) }
+    edges = edges.map((sizes, i) => {
+      // Where there was a picture, there is no bar
+      const possible = sizes.filter(size => size - found[i].size < SAME)
+      return (found[i].hasEdge ? [...possible, found[i].size] : possible).slice(-NEEDED_AGAIN)
+    })
+    const sizes = edges.map(middle)
+    if (edges.every((one, i) => one.filter(size => Math.abs(size - sizes[i]) < SAME).length >= needed)) {
+      if (Math.min(...sizes) > LEAST && Math.max(...sizes) < MOST && Math.abs(sizes[0] - sizes[1]) < DIFFERENCE) { cut = sizes }
     }
-    needed = LATER
     return cut
   }
 }
 
-/** @returns {(rows: Pair | null, columns: Pair | null) => Bars} the same object as long as nothing changes */
+/** @returns {(rows: [Dark, Dark], columns: [Dark, Dark]) => Bars} the same object as long as nothing changes */
 export function createBarWatch() {
   const [watchRows, watchColumns] = [watchPair(), watchPair()]
   let bars = NO_BARS
   return (rows, columns) => {
-    const [{ start: top, end: bottom }, { start: left, end: right }] = [watchRows(rows), watchColumns(columns)]
+    const [[top, bottom], [left, right]] = [watchRows(rows), watchColumns(columns)]
     const now = { top, bottom, left, right }
     if (Object.keys(now).some(side => now[side] !== bars[side])) { bars = now }
     return bars
