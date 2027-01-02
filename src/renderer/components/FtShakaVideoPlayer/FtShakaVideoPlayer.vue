@@ -157,6 +157,7 @@ import { ScreenshotButton } from './player-components/ScreenshotButton.js'
 import { StatsButton } from './player-components/StatsButton.js'
 import { VoiceOverButton } from './player-components/VoiceOverButton.js'
 import { TheatreModeButton } from './player-components/TheatreModeButton.js'
+import { AmbientLightToggle } from './player-components/AmbientLightToggle.js'
 import { AutoplayToggle } from './player-components/AutoplayToggle.js'
 import { SkipButton } from './player-components/SkipButton.js'
 
@@ -869,6 +870,7 @@ const uiConfig = computed(() => {
   if (props.isShort) {
     uiConfig.controlPanelElements = ['play_pause', 'mute_volume', 'spacer', 'overflow_menu']
     uiConfig.overflowMenuButtons = [
+      'ft_ambient_light',
       'captions-settings',
       props.format === 'legacy' ? 'ft_legacy_quality' : 'quality',
       'playback_rate',
@@ -886,6 +888,7 @@ const uiConfig = computed(() => {
   if (onlyUseOverFlowMenu.value) {
     uiConfig.overflowMenuButtons = [
       'ft_autoplay_toggle',
+      'ft_ambient_light',
       props.format === 'legacy' ? 'ft_legacy_quality' : 'quality',
       'playback_rate',
       'captions-settings',
@@ -914,6 +917,7 @@ const uiConfig = computed(() => {
     )
 
     uiConfig.overflowMenuButtons.push(
+      'ft_ambient_light',
       'ft_audio_tracks',
       'captions-settings',
       'playback_rate',
@@ -1956,6 +1960,16 @@ function registerAutoplayToggle() {
   shakaOverflowMenu.registerElement('ft_autoplay_toggle', autoplayToggleFactory)
 }
 
+function registerAmbientLightToggle() {
+  const isOn = computed(() => store.getters.getAmbientLightOn)
+
+  shakaOverflowMenu.registerElement('ft_ambient_light', {
+    create(rootElement, controls) {
+      return new AmbientLightToggle(isOn, () => store.dispatch('updateAmbientLightOn', !isOn.value), rootElement, controls)
+    }
+  })
+}
+
 function registerTheatreModeButton() {
   events.addEventListener('toggleTheatreMode', () => {
     emit('toggle-theatre-mode')
@@ -2150,6 +2164,8 @@ function cleanUpCustomPlayerControls() {
 
   shakaControls.registerElement('ft_autoplay_toggle', null)
   shakaOverflowMenu.registerElement('ft_autoplay_toggle', null)
+
+  shakaOverflowMenu.registerElement('ft_ambient_light', null)
 
   shakaControls.registerElement('ft_theatre_mode', null)
   shakaOverflowMenu.registerElement('ft_theatre_mode', null)
@@ -3017,6 +3033,7 @@ onMounted(async () => {
   registerScreenshotButton()
   registerAudioTrackSelection()
   registerAutoplayToggle()
+  registerAmbientLightToggle()
 
   registerTheatreModeButton()
   registerFullWindowButton()

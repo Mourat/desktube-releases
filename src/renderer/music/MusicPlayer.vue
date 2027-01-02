@@ -116,7 +116,7 @@
                 :aria-label="t('App.Music light')"
                 :title="t('App.Music light')"
               >
-                <FontAwesomeIcon :icon="['fas', 'lightbulb']" />
+                <FontAwesomeIcon :icon="['fas', 'yt-light']" />
               </button>
               <div
                 id="musicLight"

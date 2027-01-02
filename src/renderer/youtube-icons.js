@@ -1,3 +1,5 @@
+import { PlayerIcons } from '../constants'
+
 // Made from YouTube's own icon font
 // The names of FontAwesome keep the templates of FreeTube as they are, those with yt- are new
 
@@ -136,6 +138,10 @@ youtubeIcons.push({
   prefix: 'fas',
   iconName: 'yt-sort',
   icon: [960, 960, [], '', 'M160 720q-17 0-28.5-11.5T120 680q0-17 11.5-28.5T160 640h160q17 0 28.5 11.5T360 680q0 17-11.5 28.5T320 720H160Zm0-200q-17 0-28.5-11.5T120 480q0-17 11.5-28.5T160 440h400q17 0 28.5 11.5T600 480q0 17-11.5 28.5T560 520H160Zm0-200q-17 0-28.5-11.5T120 280q0-17 11.5-28.5T160 240h640q17 0 28.5 11.5T840 280q0 17-11.5 28.5T800 320H160Z']
+}, {
+  prefix: 'fas',
+  iconName: 'yt-light',
+  icon: [960, 960, [], '', PlayerIcons.AMBIENT_LIGHT.path]
 }, {
   prefix: 'fas',
   iconName: 'yt-not-interested',

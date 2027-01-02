@@ -1306,6 +1306,7 @@ App:
   Auto like: "Like videos automatically"
   Auto like hint: "When you have watched the chosen part of a video, it gets a like in your YouTube account. Skipped parts do not count. A video that you have rated yourself is not changed. Works after you sign in to YouTube."
   Auto like percent: "Like a video after this part of it"
+  Ambient mode: "Ambient mode"
   Ambient light: "Light around the video"
   Ambient light strength: "Brightness of the light around the video"
   Music light: "Light in music"
