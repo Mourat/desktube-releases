@@ -17,10 +17,9 @@ const PRELOAD_DIRECTORY = process.env.NODE_ENV === 'development' ? path.join(__d
  * @property {number} id
  * @property {string} url
  * @property {string} title
- * @property {boolean} restored the tab comes from the last session: its video starts paused
+ * @property {boolean} startsPaused from the last session or opened in the background: the user starts its video (owner)
  * @property {WebContentsView | null} view null until the tab is shown for the first time
  * @property {boolean} shown false for a tab opened in the background that nobody looked at yet
- * @property {boolean} playWhenShown its video wanted to start before the tab was shown
  * @property {boolean} playing
  * @property {NodeJS.Timeout} [playingTimer]
  */
@@ -122,17 +121,11 @@ export function allPageContents() {
   return [...tabWindows.values()].flatMap(({ tabs }) => tabs.filter(tab => tab.view).map(tab => tab.view.webContents))
 }
 
-/**
- * @param {import('electron').WebContents} webContents
- * @param {'play' | 'pause'} action
- */
-function runOnMedia(webContents, action) {
-  // The page may be closing or loading another one
-  webContents.executeJavaScript(action === 'play'
-    ? "document.querySelector('video')?.play()"
-    // A song that still loads has no sound to pause, the event tells src/renderer/music/player.js
-    : "document.querySelectorAll('video, audio').forEach(media => media.pause()); dispatchEvent(new Event('other-sound'))"
-  ).catch(() => {})
+/** @param {import('electron').WebContents} webContents */
+function pauseMedia(webContents) {
+  // A song that still loads has no sound to pause, the event tells src/renderer/music/player.js
+  webContents.executeJavaScript("document.querySelectorAll('video, audio').forEach(media => media.pause()); dispatchEvent(new Event('other-sound'))")
+    .catch(() => { /* the page is closing or loads another one */ })
 }
 
 /** A preview without sound does not count, and the video of a song comes with its `audio` */
@@ -245,7 +238,7 @@ export class TabWindow {
     if (!background && !restored && new URL(url).hash === '#/music' && TabWindow.#showMusic()) { return null }
 
     /** @type {Tab} */
-    const tab = { id: nextTabId++, url, title, restored, view: null, shown: false, playWhenShown: false, playing: false }
+    const tab = { id: nextTabId++, url, title, startsPaused: restored || background, view: null, shown: false, playing: false }
 
     // Like in Chrome: next to the tab it was opened from
     index ??= this.activeTab && url !== this.homeUrl ? this.tabs.indexOf(this.activeTab) + 1 : this.tabs.length
@@ -317,7 +310,6 @@ export class TabWindow {
     if (!tab.shown) {
       tab.shown = true
       tab.view.webContents.setAudioMuted(false)
-      if (tab.playWhenShown) { runOnMedia(tab.view.webContents, 'play') }
     }
     this.#changed()
   }
@@ -395,7 +387,7 @@ export class TabWindow {
       webPreferences: {
         webSecurity: false,
         backgroundThrottling: false,
-        additionalArguments: tab.restored ? ['--restored-tab'] : []
+        additionalArguments: tab.startsPaused ? ['--start-paused'] : []
       }
     })
     tab.view = view
@@ -443,17 +435,16 @@ export class TabWindow {
   }
 
   /**
-   * Only one video or song plays at a time. A tab opened in the background waits until it is shown.
+   * Only one video or song plays at a time. In a tab that nobody has seen yet nothing plays.
    * @param {Tab} tab
    */
   async #onVideoStarted(tab) {
     const { webContents } = tab.view
     if (tab.shown) {
       if (!await webContents.executeJavaScript(IS_PLAYING).catch(() => false)) { return }
-      allPageContents().filter(page => page !== webContents).forEach(page => runOnMedia(page, 'pause'))
+      allPageContents().filter(page => page !== webContents).forEach(pauseMedia)
     } else {
-      tab.playWhenShown = true
-      runOnMedia(webContents, 'pause')
+      pauseMedia(webContents)
     }
   }
 

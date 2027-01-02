@@ -288,9 +288,9 @@ router.push = (to) => {
   return push(to)
 }
 
-// Only the video a restored tab opens with starts paused, not one the user opens in it later
+// Only the video a restored or background tab opens with starts paused, not one the user opens in it later
 router.afterEach((to) => {
-  if (!to.path.startsWith('/watch/')) { window.ftElectron.takeStartPaused() }
+  if (!/^\/(?:watch|shorts)\//.test(to.path)) { window.ftElectron.takeStartPaused() }
 })
 
 export default router

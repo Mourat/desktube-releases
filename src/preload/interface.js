@@ -11,11 +11,11 @@ ipcRenderer.on(IpcChannels.NATIVE_THEME_UPDATE, (_, shouldUseDarkColors) => {
 
 let currentUpdateSearchInputTextListener
 
-let startPaused = process.argv.includes('--restored-tab')
+let startPaused = process.argv.includes('--start-paused') && performance.getEntriesByType('navigation')[0]?.type !== 'reload'
 
 export default {
   /**
-   * True once for a tab from the last session, so that its video does not start by itself
+   * True once for a tab from the last session or one opened in the background, so that its video does not start by itself
    * @returns {boolean}
    */
   takeStartPaused: () => {
