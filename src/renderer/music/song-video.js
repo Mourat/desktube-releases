@@ -7,7 +7,7 @@ import { getSabrFormats } from '../helpers/player/sabr-start'
 import { buildFormatId } from '../helpers/player/SabrManifestParser'
 import { searchMusic, getSongMix } from './api'
 import { chooseClipFormat, clipFormats, linesOf } from './clip-rules'
-import { isSameSong } from './search-order'
+import { findClip } from './search-order'
 import { getPosition, getSource as getKnown } from './sound'
 import { getRequest, getSource, readTrack } from './tracks'
 import { nextPiece, oldPieces, speedFor } from './song-video-rules'
@@ -43,7 +43,7 @@ async function searchVideo(song) {
   const { clipId } = songs.find(({ videoId }) => videoId === song.videoId) ?? {}
   if (clipId) { return clipId }
   const { shelves } = await searchMusic(`${song.artist} ${song.title}`)
-  return shelves.flatMap(({ items }) => items).find(item => item.clipId && isSameSong(item, song))?.clipId ?? ''
+  return findClip(song, shelves.flatMap(({ items }) => items)) ?? ''
 }
 
 /** @param {import('./tracks').Source} source @param {number} lines the most that the user wants */

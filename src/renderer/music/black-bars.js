@@ -3,7 +3,7 @@
  * Nothing but black may be cut (owner), so in doubt the bars stay.
  * This file has no imports, so that the tests can use it without a build.
  * @typedef {{ top: number, bottom: number, left: number, right: number }} Bars the share of the picture that each bar takes
- * @typedef {{ size: number, hasEdge: boolean }} Dark how far it is black from one side, and whether that ends with the straight edge of a picture
+ * @typedef {{ size: number, hasEdge: boolean, light: number }} Dark how far it is black from one side, whether that ends with the straight edge of a picture, and how light it is there
  */
 
 /** @type {Bars} */
@@ -11,6 +11,8 @@ export const NO_BARS = { top: 0, bottom: 0, left: 0, right: 0 }
 
 /** The black of a compressed video is not quite black */
 const BLACK = 28
+/** That is so only at the edge. Farther out a real bar has 6 at most, an old film and a dark scene have lighter points (25 recordings, 2027-01-02) */
+const CLEAN = 12
 /** Narrower ones are not worth a change */
 const LEAST = 0.02
 /** More than this is a dark scene: 21:9 in 4:3 has 0.22 */
@@ -21,6 +23,8 @@ const MOST = 0.3
  */
 const EDGE = 0.05
 const LIGHT = 34
+/** A title on black does not move, and is no picture with bars: so much the light beside the edge has to change before it counts again */
+const MOVED = 0.5
 /** Two bars of a video differ by a few lines. More than this is a dark part of the picture */
 const DIFFERENCE = 0.01
 /** The edge is soft: such a line is darker than this share of the picture beside it */
@@ -55,10 +59,11 @@ export function findBars({ data, width, height }, isSideways = false) {
   const beside = Math.ceil(lines / 270)
 
   return [line => line, line => lines - 1 - line].map((side) => {
-    const isBlack = line => average(side(line), one => one < BLACK ? 0 : 1) === 0
+    const isBelow = (line, limit) => average(side(line), one => one < limit ? 0 : 1) === 0
     const isSoft = line => average(side(line), one => one) <= average(side(line + beside), one => one) * SOFT
     let black = 0
-    while (black < lines / 2 && isBlack(black)) { black++ }
+    while (black < lines / 2 && isBelow(black, BLACK)) { black++ }
+    const isClean = Array.from({ length: Math.max(0, black - most) }, (_, line) => line).every(line => isBelow(line, CLEAN))
     let size = black
     if (black) {
       while (size < black + most && isSoft(size)) { size++ }
@@ -67,7 +72,8 @@ export function findBars({ data, width, height }, isSideways = false) {
     return {
       // Half a line more, otherwise the enlarged picture takes some black from the line outside
       size: size && (size + 0.5) / lines,
-      hasEdge: average(side(size + beside), one => one < LIGHT ? 0 : 1) > EDGE
+      hasEdge: isClean && average(side(size + beside), one => one < LIGHT ? 0 : 1) > EDGE,
+      light: average(side(size + beside), one => one)
     }
   })
 }
@@ -80,6 +86,7 @@ function watchPair() {
   let cut = [0, 0]
   /** @type {[number[], number[]]} */
   let edges = [[], []]
+  const lights = [-1, -1]
   let needed = NEEDED
   let pictures = 0
 
@@ -96,7 +103,10 @@ function watchPair() {
     edges = edges.map((sizes, i) => {
       // Where there was a picture, there is no bar
       const possible = sizes.filter(size => size - found[i].size < SAME)
-      return (found[i].hasEdge ? [...possible, found[i].size] : possible).slice(-NEEDED_AGAIN)
+      const { size, hasEdge, light } = found[i]
+      if (!hasEdge || Math.abs(light - lights[i]) < MOVED) { return possible }
+      lights[i] = light
+      return [...possible, size].slice(-NEEDED_AGAIN)
     })
     const sizes = edges.map(middle)
     if (edges.every((one, i) => one.filter(size => Math.abs(size - sizes[i]) < SAME).length >= needed)) {

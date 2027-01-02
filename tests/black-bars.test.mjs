@@ -11,7 +11,10 @@ function find (brightness, isSideways) {
   const lines = isSideways ? WIDTH : HEIGHT
   return findBars({ data, width: WIDTH, height: HEIGHT }, isSideways).flatMap(({ size, hasEdge }) => [Math.floor(size * lines), hasEdge])
 }
-const bar = (size, hasEdge = true) => [{ size, hasEdge }, { size, hasEdge }]
+let light = 0
+/** The picture moves, so each time the light is another */
+const side = (size, hasEdge) => ({ size, hasEdge, get light() { return light++ } })
+const bar = (size, hasEdge = true) => [side(size, hasEdge), side(size, hasEdge)]
 const none = bar(0)
 const dark = bar(0.5, false)
 const times = (n, pair) => Array.from({ length: n }, () => pair)
@@ -21,7 +24,7 @@ const CUT = { ...NO_BARS, top: 0.13, bottom: 0.13 }
 
 test('bars are measured above and below, and at the sides', () => {
   assert.deepEqual(find(() => 90), [0, true, 0, true])
-  assert.deepEqual(find((x, y) => y < 20 || y > 159 ? 12 : 90), [20, true, 20, true])
+  assert.deepEqual(find((x, y) => y < 20 || y > 159 ? 6 : 90), [20, true, 20, true])
   assert.deepEqual(find(x => x < 40 || x > 279 ? 0 : 90, true), [40, true, 40, true])
   assert.deepEqual(find(() => 5), [90, false, 90, false])
   // One letter in the lower bar
@@ -48,6 +51,12 @@ test('a spot of light shows the edge of a dark video', () => {
   assert.deepEqual(find((x, y) => y < 20 || y > 159 ? 0 : x > 100 && x < 110 ? 60 : 22), [20, false, 20, false])
 })
 
+test('black with lighter points, as in an old film, is no bar', () => {
+  const film = (point) => find((x, y) => y < 20 || y > 159 ? x === 7 && (y === 9 || y === 170) ? point : 2 : 90)
+  assert.deepEqual(film(6), [20, true, 20, true])
+  assert.deepEqual(film(20), [20, false, 20, false])
+})
+
 test('bars are cut after four edges', () => {
   const watch = createBarWatch()
   assert.deepEqual(last(watch, bar(0.13), bar(0.13), bar(0.13)), NO_BARS)
@@ -63,6 +72,13 @@ test('a dark video shows its edges seldom, and not on both sides at once', () =>
   const watch = createBarWatch()
   assert.deepEqual(last(watch, ...times(10, dark), above, above, ...times(10, dark), above, above, below, below, dark, below), NO_BARS)
   assert.deepEqual(last(watch, below), CUT)
+})
+
+test('a title that stands still on black is not a picture with bars', () => {
+  const title = (light) => times(2, { size: 0.2, hasEdge: true, light })
+  const watch = createBarWatch()
+  assert.deepEqual(last(watch, ...times(12, title(12)), title(11.8), title(11)), NO_BARS)
+  assert.deepEqual(last(watch, ...times(4, bar(0.13))), CUT)
 })
 
 test('dark scenes are not bars', () => {
